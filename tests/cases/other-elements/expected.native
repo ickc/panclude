@@ -37,14 +37,24 @@ Pandoc
       , Space
       , Str "code"
       , Space
-      , Str "blocks"
-      , Space
-      , Str "and"
+      , Str "blocks,"
       , Space
       , Str "divs"
       , Space
-      , Str "only:"
+      , Str "and"
       , Space
+      , Str "an"
+      , Space
+      , Str "image"
+      , Space
+      , Str "alone"
+      , Space
+      , Str "in"
+      , Space
+      , Str "its"
+      , Space
+      , Str "paragraph:"
+      , SoftBreak
       , Str "these"
       , Space
       , Str "are"
@@ -54,7 +64,7 @@ Pandoc
       , Str "alone,"
       , Space
       , Str "without"
-      , SoftBreak
+      , Space
       , Str "a"
       , Space
       , Str "warning."

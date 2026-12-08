@@ -1,0 +1,99 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "The"
+      , Space
+      , Str "media"
+      , Space
+      , Str "a"
+      , Space
+      , Str "notebook"
+      , Space
+      , Str "brings"
+      , Space
+      , Str "keep"
+      , Space
+      , Str "their"
+      , Space
+      , Str "names"
+      , Space
+      , Str "through"
+      , Space
+      , Str "every"
+      , Space
+      , Str "level."
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Para
+          [ Str "A"
+          , Space
+          , Str "part,"
+          , Space
+          , Str "with"
+          , Space
+          , Str "a"
+          , Space
+          , Str "notebook"
+          , Space
+          , Str "of"
+          , Space
+          , Str "its"
+          , Space
+          , Str "own."
+          ]
+      , Div
+          ( "" , [] , [] )
+          [ Div
+              ( "intro" , [ "cell" , "markdown" ] , [] )
+              [ Para
+                  [ Str "A"
+                  , Space
+                  , Str "notebook"
+                  , Space
+                  , Str "with"
+                  , Space
+                  , Image
+                      ( "" , [] , [] )
+                      [ Str "a" , Space , Str "picture" ]
+                      ( "a/nb/pic.png" , "" )
+                  , Space
+                  , Str "beside"
+                  , Space
+                  , Str "it"
+                  , Space
+                  , Str "and"
+                  , Space
+                  , Link
+                      ( "" , [] , [] )
+                      [ Str "a" , Space , Str "link" ]
+                      ( "a/nb/other.md" , "" )
+                  , Str "."
+                  ]
+              ]
+          , Div
+              ( "plot"
+              , [ "cell" , "code" ]
+              , [ ( "execution_count" , "1" ) ]
+              )
+              [ CodeBlock
+                  ( "" , [ "python" ] , [] ) "#| label: fig-one\nplot()"
+              , Div
+                  ( "" , [ "output" , "display_data" ] , [] )
+                  [ Para
+                      [ Image
+                          ( "" , [] , [] )
+                          []
+                          ( "7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+                          , ""
+                          )
+                      ]
+                  , CodeBlock ( "" , [] , [] ) "<Figure>"
+                  ]
+              ]
+          ]
+      ]
+  , CodeBlock
+      ( "" , [ "media-bag" ] , [] )
+      "7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+  ]

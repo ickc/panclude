@@ -1,0 +1,89 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "Without"
+      , Space
+      , Str "figures"
+      , Space
+      , Str "the"
+      , Space
+      , Str "paragraph"
+      , Space
+      , Str "is"
+      , Space
+      , Str "a"
+      , Space
+      , Str "paragraph,"
+      , Space
+      , Str "and"
+      , Space
+      , Str "the"
+      , Space
+      , Str "div"
+      , Space
+      , Str "holds"
+      , Space
+      , Str "it."
+      , Space
+      , Str "The"
+      , SoftBreak
+      , Str "attributes"
+      , Space
+      , Str "a"
+      , Space
+      , Str "div\8217s"
+      , Space
+      , Str "include"
+      , Space
+      , Str "reads"
+      , Space
+      , Str "go"
+      , Space
+      , Str "to"
+      , Space
+      , Str "the"
+      , Space
+      , Str "div."
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Para
+          [ Image
+              ( "" , [ "wide" ] , [] )
+              [ Str "a" , Space , Str "picture" ]
+              ( "#one" , "" )
+          ]
+      , Header 2 ( "title" , [] , [] ) [ Str "Title" ]
+      , Para
+          [ Str "A"
+          , Space
+          , Emph [ Str "part" ]
+          , Space
+          , Str "in"
+          , Space
+          , Str "reStructuredText."
+          ]
+      ]
+  , BulletList
+      [ [ Div
+            ( "" , [] , [] )
+            [ Plain
+                [ Image
+                    ( "" , [] , [] )
+                    [ Str "in" , Space , Str "a" , Space , Str "list" ]
+                    ( "#two" , "" )
+                ]
+            , Header
+                1
+                ( "a-part" , [] , [] )
+                [ Str "A" , Space , Str "part" ]
+            , Para
+                [ Image
+                    ( "" , [] , [] )
+                    [ Str "its" , Space , Str "picture" ]
+                    ( "parts/pic.png" , "" )
+                ]
+            ]
+        ]
+      ]
+  ]

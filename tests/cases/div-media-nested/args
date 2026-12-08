@@ -1,0 +1,3 @@
+doc.md
+--lua-filter={panclude}
+--lua-filter=bag.lua

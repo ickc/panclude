@@ -1,0 +1,141 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "An"
+      , Space
+      , Str "image"
+      , Space
+      , Str "alone"
+      , Space
+      , Str "in"
+      , Space
+      , Str "its"
+      , Space
+      , Str "paragraph:"
+      , Space
+      , Str "a"
+      , Space
+      , Str "div"
+      , Space
+      , Str "around"
+      , Space
+      , Str "the"
+      , Space
+      , Str "paragraph"
+      , Space
+      , Str "includes"
+      , Space
+      , Str "the"
+      , SoftBreak
+      , Str "file."
+      , Space
+      , Str "Here"
+      , Space
+      , Str "pandoc"
+      , Space
+      , Str "has"
+      , Space
+      , Str "made"
+      , Space
+      , Str "the"
+      , Space
+      , Str "paragraph"
+      , Space
+      , Str "a"
+      , Space
+      , Str "figure\8217s,"
+      , Space
+      , Str "so"
+      , Space
+      , Str "the"
+      , Space
+      , Str "div"
+      , Space
+      , Str "is"
+      , Space
+      , Str "in"
+      , Space
+      , Str "the"
+      , SoftBreak
+      , Str "figure."
+      , Space
+      , Str "The"
+      , Space
+      , Str "image"
+      , Space
+      , Str "keeps"
+      , Space
+      , Str "its"
+      , Space
+      , Str "target"
+      , Space
+      , Str "and"
+      , Space
+      , Str "its"
+      , Space
+      , Str "other"
+      , Space
+      , Str "attributes."
+      ]
+  , Figure
+      ( "" , [] , [] )
+      (Caption
+         Nothing [ Plain [ Str "A" , Space , Str "caption" ] ])
+      [ Div
+          ( "" , [] , [] )
+          [ Plain
+              [ Image
+                  ( "" , [] , [ ( "width" , "50%" ) ] )
+                  [ Str "A" , Space , Str "caption" ]
+                  ( "#fig-one" , "" )
+              ]
+          , Div
+              ( "intro" , [ "cell" , "markdown" ] , [] )
+              [ Para
+                  [ Str "A"
+                  , Space
+                  , Str "notebook"
+                  , Space
+                  , Str "with"
+                  , Space
+                  , Image
+                      ( "" , [] , [] )
+                      [ Str "a" , Space , Str "picture" ]
+                      ( "nb/pic.png" , "" )
+                  , Space
+                  , Str "beside"
+                  , Space
+                  , Str "it"
+                  , Space
+                  , Str "and"
+                  , Space
+                  , Link
+                      ( "" , [] , [] )
+                      [ Str "a" , Space , Str "link" ]
+                      ( "nb/other.md" , "" )
+                  , Str "."
+                  ]
+              ]
+          , Div
+              ( "plot"
+              , [ "cell" , "code" ]
+              , [ ( "execution_count" , "1" ) ]
+              )
+              [ CodeBlock
+                  ( "" , [ "python" ] , [] ) "#| label: fig-one\nplot()"
+              , Div
+                  ( "" , [ "output" , "display_data" ] , [] )
+                  [ Para
+                      [ Image
+                          ( "" , [] , [] )
+                          []
+                          ( "7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+                          , ""
+                          )
+                      ]
+                  , CodeBlock ( "" , [] , [] ) "<Figure>"
+                  ]
+              ]
+          ]
+      ]
+  ]

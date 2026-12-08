@@ -1,0 +1,194 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "Only"
+      , Space
+      , Str "the"
+      , Space
+      , Str "media"
+      , Space
+      , Str "a"
+      , Space
+      , Str "file\8217s"
+      , Space
+      , Str "own"
+      , Space
+      , Str "reader"
+      , Space
+      , Str "brought"
+      , Space
+      , Str "are"
+      , Space
+      , Str "left"
+      , Space
+      , Str "as"
+      , Space
+      , Str "they"
+      , Space
+      , Str "are."
+      , Space
+      , Str "The"
+      , SoftBreak
+      , Str "notebook\8217s"
+      , Space
+      , Str "output"
+      , Space
+      , Str "is"
+      , Space
+      , Str "in"
+      , Space
+      , Str "the"
+      , Space
+      , Str "media"
+      , Space
+      , Str "bag"
+      , Space
+      , Str "when"
+      , Space
+      , Str "the"
+      , Space
+      , Str "part"
+      , Space
+      , Str "is"
+      , Space
+      , Str "read;"
+      , Space
+      , Str "the"
+      , Space
+      , Str "part"
+      , SoftBreak
+      , Str "names"
+      , Space
+      , Str "a"
+      , Space
+      , Str "file"
+      , Space
+      , Str "of"
+      , Space
+      , Str "its"
+      , Space
+      , Str "own"
+      , Space
+      , Str "by"
+      , Space
+      , Str "the"
+      , Space
+      , Str "same"
+      , Space
+      , Str "name,"
+      , Space
+      , Str "and"
+      , Space
+      , Str "its"
+      , Space
+      , Str "path"
+      , Space
+      , Str "is"
+      , Space
+      , Str "rewritten"
+      , Space
+      , Str "as"
+      , SoftBreak
+      , Str "any"
+      , Space
+      , Str "other."
+      , Space
+      , Str "The"
+      , Space
+      , Str "bag"
+      , Space
+      , Str "still"
+      , Space
+      , Str "holds"
+      , Space
+      , Str "the"
+      , Space
+      , Str "notebook\8217s."
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Div
+          ( "intro" , [ "cell" , "markdown" ] , [] )
+          [ Para
+              [ Str "A"
+              , Space
+              , Str "notebook"
+              , Space
+              , Str "with"
+              , Space
+              , Image
+                  ( "" , [] , [] )
+                  [ Str "a" , Space , Str "picture" ]
+                  ( "nb/pic.png" , "" )
+              , Space
+              , Str "beside"
+              , Space
+              , Str "it"
+              , Space
+              , Str "and"
+              , Space
+              , Link
+                  ( "" , [] , [] )
+                  [ Str "a" , Space , Str "link" ]
+                  ( "nb/other.md" , "" )
+              , Str "."
+              ]
+          ]
+      , Div
+          ( "plot"
+          , [ "cell" , "code" ]
+          , [ ( "execution_count" , "1" ) ]
+          )
+          [ CodeBlock
+              ( "" , [ "python" ] , [] ) "#| label: fig-one\nplot()"
+          , Div
+              ( "" , [ "output" , "display_data" ] , [] )
+              [ Para
+                  [ Image
+                      ( "" , [] , [] )
+                      []
+                      ( "7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+                      , ""
+                      )
+                  ]
+              , CodeBlock ( "" , [] , [] ) "<Figure>"
+              ]
+          ]
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Figure
+          ( "" , [] , [] )
+          (Caption
+             Nothing
+             [ Plain
+                 [ Str "the"
+                 , Space
+                 , Str "part\8217s"
+                 , Space
+                 , Str "own"
+                 , Space
+                 , Str "file"
+                 ]
+             ])
+          [ Plain
+              [ Image
+                  ( "" , [] , [] )
+                  [ Str "the"
+                  , Space
+                  , Str "part\8217s"
+                  , Space
+                  , Str "own"
+                  , Space
+                  , Str "file"
+                  ]
+                  ( "sub/7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+                  , ""
+                  )
+              ]
+          ]
+      ]
+  , CodeBlock
+      ( "" , [ "media-bag" ] , [] )
+      "7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+  ]

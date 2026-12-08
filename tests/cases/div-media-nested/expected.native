@@ -1,0 +1,219 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "Only"
+      , Space
+      , Str "its"
+      , Space
+      , Str "own"
+      , Space
+      , Str "reader\8217s"
+      , Space
+      , Str "media,"
+      , Space
+      , Str "at"
+      , Space
+      , Str "every"
+      , Space
+      , Str "level."
+      , Space
+      , Str "The"
+      , Space
+      , Str "part"
+      , Space
+      , Str "names"
+      , Space
+      , Str "a"
+      , Space
+      , Str "file"
+      , Space
+      , Str "of"
+      , Space
+      , Str "its"
+      , SoftBreak
+      , Str "own"
+      , Space
+      , Str "by"
+      , Space
+      , Str "the"
+      , Space
+      , Str "name"
+      , Space
+      , Str "of"
+      , Space
+      , Str "the"
+      , Space
+      , Str "notebook\8217s"
+      , Space
+      , Str "output,"
+      , Space
+      , Str "and"
+      , Space
+      , Str "so"
+      , Space
+      , Str "does"
+      , Space
+      , Str "the"
+      , Space
+      , Str "file"
+      , Space
+      , Str "it"
+      , SoftBreak
+      , Str "includes"
+      , Space
+      , Str "beside"
+      , Space
+      , Str "the"
+      , Space
+      , Str "notebook:"
+      , Space
+      , Str "both"
+      , Space
+      , Str "are"
+      , Space
+      , Str "paths,"
+      , Space
+      , Str "rewritten."
+      , Space
+      , Str "The"
+      , Space
+      , Str "notebook\8217s"
+      , SoftBreak
+      , Str "output,"
+      , Space
+      , Str "two"
+      , Space
+      , Str "levels"
+      , Space
+      , Str "down,"
+      , Space
+      , Str "is"
+      , Space
+      , Str "left"
+      , Space
+      , Str "as"
+      , Space
+      , Str "it"
+      , Space
+      , Str "is."
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Figure
+          ( "" , [] , [] )
+          (Caption
+             Nothing
+             [ Plain
+                 [ Str "the"
+                 , Space
+                 , Str "part\8217s"
+                 , Space
+                 , Str "own"
+                 , Space
+                 , Str "file"
+                 ]
+             ])
+          [ Plain
+              [ Image
+                  ( "" , [] , [] )
+                  [ Str "the"
+                  , Space
+                  , Str "part\8217s"
+                  , Space
+                  , Str "own"
+                  , Space
+                  , Str "file"
+                  ]
+                  ( "f/7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+                  , ""
+                  )
+              ]
+          ]
+      , Div
+          ( "" , [] , [] )
+          [ Figure
+              ( "" , [] , [] )
+              (Caption
+                 Nothing
+                 [ Plain
+                     [ Str "the"
+                     , Space
+                     , Str "other\8217s"
+                     , Space
+                     , Str "own"
+                     , Space
+                     , Str "file"
+                     ]
+                 ])
+              [ Plain
+                  [ Image
+                      ( "" , [] , [] )
+                      [ Str "the"
+                      , Space
+                      , Str "other\8217s"
+                      , Space
+                      , Str "own"
+                      , Space
+                      , Str "file"
+                      ]
+                      ( "f/7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+                      , ""
+                      )
+                  ]
+              ]
+          ]
+      , Div
+          ( "" , [] , [] )
+          [ Div
+              ( "intro" , [ "cell" , "markdown" ] , [] )
+              [ Para
+                  [ Str "A"
+                  , Space
+                  , Str "notebook"
+                  , Space
+                  , Str "with"
+                  , Space
+                  , Image
+                      ( "" , [] , [] )
+                      [ Str "a" , Space , Str "picture" ]
+                      ( "f/nb/pic.png" , "" )
+                  , Space
+                  , Str "beside"
+                  , Space
+                  , Str "it"
+                  , Space
+                  , Str "and"
+                  , Space
+                  , Link
+                      ( "" , [] , [] )
+                      [ Str "a" , Space , Str "link" ]
+                      ( "f/nb/other.md" , "" )
+                  , Str "."
+                  ]
+              ]
+          , Div
+              ( "plot"
+              , [ "cell" , "code" ]
+              , [ ( "execution_count" , "1" ) ]
+              )
+              [ CodeBlock
+                  ( "" , [ "python" ] , [] ) "#| label: fig-one\nplot()"
+              , Div
+                  ( "" , [ "output" , "display_data" ] , [] )
+                  [ Para
+                      [ Image
+                          ( "" , [] , [] )
+                          []
+                          ( "7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+                          , ""
+                          )
+                      ]
+                  , CodeBlock ( "" , [] , [] ) "<Figure>"
+                  ]
+              ]
+          ]
+      ]
+  , CodeBlock
+      ( "" , [ "media-bag" ] , [] )
+      "7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+  ]
