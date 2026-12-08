@@ -86,5 +86,50 @@ Pandoc
                   ]
               ]
           ]
+      , Para
+          [ Str "An"
+          , Space
+          , Str "image"
+          , Space
+          , Str "among"
+          , Space
+          , Str "other"
+          , Space
+          , Str "text"
+          , Space
+          , Str "is"
+          , Space
+          , Str "no"
+          , Space
+          , Str "include,"
+          , Space
+          , Image
+              ( "" , [] , [ ( "include" , "t.md" ) ] )
+              [ Str "here" ]
+              ( "sub/pic.png" , "" )
+          , Str ":"
+          , SoftBreak
+          , Str "its"
+          , Space
+          , Str "path"
+          , Space
+          , Str "is"
+          , Space
+          , Str "rewritten"
+          , Space
+          , Str "as"
+          , Space
+          , Str "any"
+          , Space
+          , Str "image\8217s,"
+          , Space
+          , Str "its"
+          , Space
+          , Str "attribute"
+          , Space
+          , Str "left"
+          , Space
+          , Str "alone."
+          ]
       ]
   ]

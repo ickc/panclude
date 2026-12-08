@@ -177,9 +177,13 @@ classes and other attributes go with it. An empty `raw` is a failure.
   that it still names the same file. Raw content is not looked into.
   An image whose target is the name of media that the file's own reader
   put in the media bag (above) names no file: it is left as it is, here
-  and at every level above. Only that reader's media count: an image in
-  another included file that names a file of its own by such a name is
-  rewritten as any other.
+  and at every level above. Only that reader's media count, and only for
+  that file's own content: an image in another included file (the file
+  that includes this one, or one included beside it) that names a file of
+  its own by such a name is rewritten as any other. So each file's own
+  content is rewritten once, with the directory parts of every include on
+  the way to it in front, outermost first: what rewriting it at each
+  level in turn would give.
 
 ### An image alone in its paragraph: a div around the paragraph
 
@@ -210,7 +214,8 @@ the file, as a div written so does (above):
 - When the include fails, the paragraph is left exactly as it was, the
   image with its attributes, and no div is made (section 3).
 - An image that is not alone (other text in its paragraph, two images)
-  is not an include: it is left alone, as below.
+  is not an include: it is left alone, as below. In included content its
+  target is rewritten as any image's, and its `include` is not.
 
 An `include` attribute on any other element (a span, inline code, a
 heading, an image among other inlines, a link, ...) is left alone,
@@ -221,8 +226,10 @@ without a warning.
 Within one conversion a file is read once, however many elements include
 it and whatever they are: every include of it sees the same content, even
 if the file changes meanwhile. A file read as a document is parsed once
-for each format it is read as; a file that cannot be read fails the same
-way for every element, each with its own warning (section 3). Each
+for each format it is read as, so what its reader logs about it comes
+once for each; a file that cannot be read fails the same way for every
+element, each with its own warning (section 3), and one that pandoc
+cannot read as a format brings no media. Each
 include is still done on its own: ranges, `dedent`, heading shifts,
 rewritten paths and nested includes (which depend on the including file:
 depth and cycles) are those of the element. Nothing is kept from one

@@ -103,10 +103,12 @@ end
 
 -- The context of the elements of one file: the directory its relative
 -- paths start at, its name in messages, how deep it is, the files
--- including it (for cycles), the names of the media its included content
--- brought (media), and the files read so far in this conversion (files,
--- shared by every context: made anew for each document, so nothing is
--- kept once the document is done).
+-- including it (for cycles), what is put in front of its relative paths
+-- so that they name the same files from the main document's directory
+-- (prefix: '' for the main document), the names of the media its own
+-- reader put in the media bag (media), and the files read so far in this
+-- conversion (files, shared by every context: made anew for each
+-- document, so nothing is kept once the document is done).
 local function main_context()
   -- Quarto runs pandoc on a temporary copy of the page it renders, and
   -- names the page itself in quarto.doc.input_file.
@@ -114,16 +116,16 @@ local function main_context()
   local cwd = pandoc.system.get_working_directory()
   if not first or first == '-' then
     return { dir = '.', name = 'standard input', depth = 0, chain = {}, cwd = cwd,
-             media = {}, files = {} }
+             prefix = '', media = {}, files = {} }
   end
   if is_url(first) then
     return { url = true, name = first, depth = 0, chain = {}, cwd = cwd,
-             media = {}, files = {} }
+             prefix = '', media = {}, files = {} }
   end
   local key = lexical(path.is_absolute(first) and first or path.join({ cwd, first }))
   return {
     dir = path.directory(first), name = first, depth = 0,
-    chain = { [key] = true }, cwd = cwd, media = {}, files = {},
+    chain = { [key] = true }, cwd = cwd, prefix = '', media = {}, files = {},
   }
 end
 
@@ -330,37 +332,23 @@ local function shift_headings(blocks, shift)
   })
 end
 
--- The included content's relative paths, rewritten to name the same
--- files from the including file's directory: an image's, a link's, and
--- the include of an element whose include failed. Applied at each level
--- of nesting, they name the files from the main document's directory. An
--- image naming media that a reader put in the media bag (a notebook's
--- output) names no file: it is left as it is.
-local function rebase(blocks, prefix, media)
-  if prefix == '' then return blocks end
-  local function rebase_include(el)
-    if el.attributes.include then
-      el.attributes.include = rebase_target(el.attributes.include, prefix)
-      return el
-    end
-  end
-  return blocks:walk({
-    Image = function(img)
-      if not media[img.src] then img.src = rebase_target(img.src, prefix) end
-      return rebase_include(img) or img
-    end,
-    Link = function(link) link.target = rebase_target(link.target, prefix); return link end,
-    CodeBlock = rebase_include,
-    Div = rebase_include,
-  })
+-- What is put in front of the relative paths of a file included as
+-- `include` by a file whose own prefix is `outer`: the directory parts,
+-- outermost first, as rewriting at each level of nesting would give.
+local function inner_prefix(outer, include)
+  local dir = directory_of(include)
+  if dir == '' then return outer end
+  if outer == '' then return dir end
+  return rebase_target(dir, outer)
 end
 
 -- A file's text read as a document of a format: its blocks, and the
 -- names of the media its reader put in the media bag. They are told from
 -- what the bag held by reading with the bag empty; what it held is then
 -- put back, but for a name the reader has just used (as inserting it
--- would have replaced it). Returns nil when pandoc cannot read it:
--- pandoc's message can quote the file, so it is not passed on.
+-- would have replaced it). Returns nil when pandoc cannot read it, and
+-- the bag is then as it was: pandoc's message can quote the file, so it
+-- is not passed on.
 local function read_as(text, format)
   local held = {}
   for name, mime, contents in pandoc.mediabag.items() do
@@ -369,7 +357,12 @@ local function read_as(text, format)
   if #held > 0 then pandoc.mediabag.empty() end
   local ok, doc = pcall(pandoc.read, text, format, part_options())
   local media = {}
-  for _, item in ipairs(pandoc.mediabag.list()) do media[item.path] = true end
+  if ok then
+    for _, item in ipairs(pandoc.mediabag.list()) do media[item.path] = true end
+  else
+    -- a file that cannot be read brings nothing
+    pandoc.mediabag.empty()
+  end
   for _, item in ipairs(held) do
     if not media[item[1]] then pandoc.mediabag.insert(item[1], item[2], item[3]) end
   end
@@ -427,15 +420,14 @@ local function include_div(div, ctx)
   local inner = {
     dir = path.directory(file.open), name = file.open,
     depth = ctx.depth + 1, chain = chain, cwd = ctx.cwd,
-    media = {}, files = ctx.files,
+    prefix = inner_prefix(ctx.prefix, include), media = doc.media,
+    files = ctx.files,
   }
-  for name in pairs(doc.media) do inner.media[name] = true end
-  -- (the walk makes new blocks: the document kept for the next include
-  -- of the file is not changed)
+  -- The file's own content, its includes done and its relative paths
+  -- rewritten in the one walk. (The walk makes new blocks: the document
+  -- kept for the next include of the file is not changed.)
   local blocks = expand(doc.blocks, inner)
   blocks = shift_headings(blocks, shift)
-  blocks = rebase(blocks, directory_of(include), inner.media)
-  for name in pairs(inner.media) do ctx.media[name] = true end
 
   -- Appended to the div's own blocks, whose includes are this file's.
   local own = expand(div.content, ctx)
@@ -453,13 +445,15 @@ end
 -- The paragraph becomes a div that holds it and includes the file, with
 -- the three attributes a div's include reads moved from the image to the
 -- div: what holds an image cannot hold a document's blocks. Returns nil
--- when the paragraph is not such a one, or when the include fails (the
--- paragraph is then left as it was).
+-- when the include fails (the paragraph is then left as it was).
 local DIV_ATTRIBUTES = { 'include', 'format', 'shift-heading-level-by' }
 
-local function include_image(para, ctx)
+local function lone_image(para)
   local image = #para.content == 1 and para.content[1]
-  if not image or image.t ~= 'Image' or not image.attributes.include then return nil end
+  if image and image.t == 'Image' and image.attributes.include then return image end
+end
+
+local function include_image(para, image, ctx)
   local bare = image:clone()
   local attributes = {}
   for _, name in ipairs(DIV_ATTRIBUTES) do
@@ -474,31 +468,63 @@ end
 ------------------------------------------------------------------------
 -- The walk
 
--- Top down, so that a div's included content, already done, is not
--- walked again. A div's own blocks are walked like any others: by
--- include_div when its include succeeds, by the walk going on into the
--- div when it fails.
+-- Top down, so that included content, already done, is not walked
+-- again. A div's own blocks are walked like any others: by include_div
+-- when its include succeeds, by the walk going on into the div when it
+-- fails.
+--
+-- In an included file the same walk rewrites the relative paths of the
+-- file's own content, so that they name the same files from the main
+-- document's directory: an image's, a link's, and the include of an
+-- element whose include failed. Content the file includes in turn is not
+-- reached (it was rewritten when it was included, with its own prefix),
+-- so an image naming media that the file's own reader put in the media
+-- bag (a notebook's output: no file) is told from any other by its name
+-- alone.
 local function include_filter(ctx)
-  return {
+  local prefix = ctx.prefix
+  -- An element whose include failed: as it was, but for its path.
+  local function failed(el)
+    if prefix == '' then return nil end
+    el.attributes.include = rebase_target(el.attributes.include, prefix)
+    return el
+  end
+  local filter = {
     traverse = 'topdown',
     CodeBlock = function(cb)
-      if cb.attributes.include then return include_code(cb, ctx) end
+      if cb.attributes.include then return include_code(cb, ctx) or failed(cb) end
     end,
     Div = function(div)
       if div.attributes.include then
         local done = include_div(div, ctx)
         if done then return done, false end
+        return failed(div)
       end
     end,
-    Para = function(para)
-      local done = include_image(para, ctx)
-      if done then return done, false end
-    end,
-    Plain = function(plain)
-      local done = include_image(plain, ctx)
-      if done then return done, false end
-    end,
   }
+  local function paragraph(para)
+    local image = lone_image(para)
+    if not image then return nil end
+    local done = include_image(para, image, ctx)
+    if done then return done, false end
+    if prefix == '' then return nil end
+    para.content = { failed(image) }
+    return para
+  end
+  filter.Para = paragraph
+  filter.Plain = paragraph
+  if prefix ~= '' then
+    filter.Image = function(image)
+      if ctx.media[image.src] then return nil end
+      image.src = rebase_target(image.src, prefix)
+      return image
+    end
+    filter.Link = function(link)
+      link.target = rebase_target(link.target, prefix)
+      return link
+    end
+  end
+  return filter
 end
 
 expand = function(blocks, ctx)
