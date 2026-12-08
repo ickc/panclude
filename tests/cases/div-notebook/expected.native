@@ -1,0 +1,147 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "A"
+      , Space
+      , Str "notebook"
+      , Space
+      , Str "is"
+      , Space
+      , Str "read"
+      , Space
+      , Str "as"
+      , Space
+      , Str "a"
+      , Space
+      , Str "document."
+      , Space
+      , Str "An"
+      , Space
+      , Str "output\8217s"
+      , Space
+      , Str "image"
+      , Space
+      , Str "is"
+      , Space
+      , Str "in"
+      , Space
+      , Str "pandoc\8217s"
+      , Space
+      , Str "media"
+      , SoftBreak
+      , Str "bag,"
+      , Space
+      , Str "under"
+      , Space
+      , Str "the"
+      , Space
+      , Str "name"
+      , Space
+      , Str "its"
+      , Space
+      , Str "reader"
+      , Space
+      , Str "gave"
+      , Space
+      , Str "it:"
+      , Space
+      , Str "that"
+      , Space
+      , Str "name"
+      , Space
+      , Str "is"
+      , Space
+      , Str "no"
+      , Space
+      , Str "path,"
+      , Space
+      , Str "and"
+      , Space
+      , Str "is"
+      , Space
+      , Str "left"
+      , SoftBreak
+      , Str "as"
+      , Space
+      , Str "it"
+      , Space
+      , Str "is."
+      , Space
+      , Str "The"
+      , Space
+      , Str "picture"
+      , Space
+      , Str "beside"
+      , Space
+      , Str "the"
+      , Space
+      , Str "notebook"
+      , Space
+      , Str "is"
+      , Space
+      , Str "a"
+      , Space
+      , Str "file:"
+      , Space
+      , Str "its"
+      , Space
+      , Str "path"
+      , Space
+      , Str "is"
+      , Space
+      , Str "rewritten."
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Div
+          ( "intro" , [ "cell" , "markdown" ] , [] )
+          [ Para
+              [ Str "A"
+              , Space
+              , Str "notebook"
+              , Space
+              , Str "with"
+              , Space
+              , Image
+                  ( "" , [] , [] )
+                  [ Str "a" , Space , Str "picture" ]
+                  ( "nb/pic.png" , "" )
+              , Space
+              , Str "beside"
+              , Space
+              , Str "it"
+              , Space
+              , Str "and"
+              , Space
+              , Link
+                  ( "" , [] , [] )
+                  [ Str "a" , Space , Str "link" ]
+                  ( "nb/other.md" , "" )
+              , Str "."
+              ]
+          ]
+      , Div
+          ( "plot"
+          , [ "cell" , "code" ]
+          , [ ( "execution_count" , "1" ) ]
+          )
+          [ CodeBlock
+              ( "" , [ "python" ] , [] ) "#| label: fig-one\nplot()"
+          , Div
+              ( "" , [ "output" , "display_data" ] , [] )
+              [ Para
+                  [ Image
+                      ( "" , [] , [] )
+                      []
+                      ( "7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+                      , ""
+                      )
+                  ]
+              , CodeBlock ( "" , [] , [] ) "<Figure>"
+              ]
+          ]
+      ]
+  , CodeBlock
+      ( "" , [ "media-bag" ] , [] )
+      "7e1d1baee823d5e715489481afbf20a8f1c06ba7.png"
+  ]

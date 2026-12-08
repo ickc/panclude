@@ -1,0 +1,111 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "When"
+      , Space
+      , Str "the"
+      , Space
+      , Str "include"
+      , Space
+      , Str "fails,"
+      , Space
+      , Str "the"
+      , Space
+      , Str "paragraph"
+      , Space
+      , Str "is"
+      , Space
+      , Str "left"
+      , Space
+      , Str "as"
+      , Space
+      , Str "it"
+      , Space
+      , Str "was."
+      ]
+  , Figure
+      ( "" , [] , [] )
+      (Caption
+         Nothing [ Plain [ Str "A" , Space , Str "caption" ] ])
+      [ Plain
+          [ Image
+              ( "" , [] , [ ( "include" , "missing.ipynb" ) ] )
+              [ Str "A" , Space , Str "caption" ]
+              ( "#fig" , "" )
+          ]
+      ]
+  , Para
+      [ Image
+          ( ""
+          , []
+          , [ ( "include" , "https://example.com/n.ipynb" ) ]
+          )
+          []
+          ( "#fig" , "" )
+      ]
+  , Para
+      [ Image
+          ( ""
+          , []
+          , [ ( "include" , "part.md" )
+            , ( "shift-heading-level-by" , "x" )
+            ]
+          )
+          []
+          ( "#fig" , "" )
+      ]
+  , Para
+      [ Str "An"
+      , Space
+      , Str "image"
+      , Space
+      , Str "among"
+      , Space
+      , Str "other"
+      , Space
+      , Str "text,"
+      , Space
+      , Image
+          ( "" , [] , [ ( "include" , "part.md" ) ] )
+          [ Str "here" ]
+          ( "#fig" , "" )
+      , Str ","
+      , Space
+      , Str "is"
+      , Space
+      , Str "left"
+      , Space
+      , Str "alone"
+      , SoftBreak
+      , Str "without"
+      , Space
+      , Str "a"
+      , Space
+      , Str "warning,"
+      , Space
+      , Str "and"
+      , Space
+      , Str "so"
+      , Space
+      , Str "are"
+      , Space
+      , Str "two"
+      , Space
+      , Str "in"
+      , Space
+      , Str "one"
+      , Space
+      , Str "paragraph:"
+      ]
+  , Para
+      [ Image
+          ( "" , [] , [ ( "include" , "part.md" ) ] )
+          [ Str "one" ]
+          ( "#a" , "" )
+      , Space
+      , Image
+          ( "" , [] , [ ( "include" , "part.md" ) ] )
+          [ Str "two" ]
+          ( "#b" , "" )
+      ]
+  ]

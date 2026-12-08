@@ -3,7 +3,9 @@
 One behaviour, two implementations: `panclude.lua`, a Lua filter for stock
 pandoc, run first; and a step built into libpandoc, named in the filter
 list. The attribute is `include`; the file's content goes after the
-element's own; raw content is `raw=FORMAT` beside it.
+element's own; raw content is `raw=FORMAT` beside it; an image alone in
+its paragraph gets a div around the paragraph, which includes the file. A
+file is read once in a conversion.
 
 This draft fixes the details both implementations must agree on. Points
 marked **(open)** may still change. Nothing is released.
@@ -138,6 +140,14 @@ classes and other attributes go with it. An empty `raw` is a failure.
   (pandoc's exception, a heading taken for the title, does not arise:
   the metadata is dropped).
 - The included document's metadata is dropped.
+- **Media.** A reader that finds media inside the file (a notebook's
+  outputs and attachments) puts them in pandoc's media bag under names of
+  its own, as when pandoc reads that file itself. They stay there, for
+  the writer or `--extract-media`, whether or not the content that names
+  them is kept by a later filter. pandoc's choice among the formats of a
+  notebook's output (`--ipynb-output`) is made on the main document
+  before any filter: an included notebook's outputs come in every format
+  its reader gives, for a filter to choose from.
 - Its footnotes and reference links are its own, as with `--file-scope`:
   this is the filter shape, not the preprocessor's.
 - **Nested includes** are resolved, each relative to the file that holds
@@ -165,9 +175,59 @@ classes and other attributes go with it. An empty `raw` is a failure.
   from the main document's directory. The `include` of an element whose
   include failed inside included content is rewritten the same way, so
   that it still names the same file. Raw content is not looked into.
+  An image whose target is the name of media that the file's own reader
+  put in the media bag (above) names no file: it is left as it is, here
+  and at every level above. Only that reader's media count: an image in
+  another included file that names a file of its own by such a name is
+  rewritten as any other.
+
+### An image alone in its paragraph: a div around the paragraph
+
+```markdown
+![The fit, and its bands](#fig-bands){include="analysis.ipynb"}
+```
+
+A paragraph (pandoc's `Para` or `Plain`) whose only inline is an image
+with `include` is replaced by a div that holds the paragraph and includes
+the file, as a div written so does (above):
+
+```markdown
+::: {include="analysis.ipynb"}
+![The fit, and its bands](#fig-bands)
+:::
+```
+
+- What holds an image cannot hold a document's blocks, so the step makes
+  the div: the only element it makes. The div has no identifier and no
+  classes, and its attributes are the three a div's include reads,
+  `include`, `format` and `shift-heading-level-by`, moved to it from the
+  image; everything else stays on the image, its target included. The
+  step does not read the target: what an image's `#fig-bands` picks from
+  the file's content is for the filter that owns it.
+- Where pandoc has made the paragraph a figure's (`implicit_figures`),
+  the div is inside the figure, in the paragraph's place: the figure, its
+  identifier and its caption are not touched.
+- When the include fails, the paragraph is left exactly as it was, the
+  image with its attributes, and no div is made (section 3).
+- An image that is not alone (other text in its paragraph, two images)
+  is not an include: it is left alone, as below.
 
 An `include` attribute on any other element (a span, inline code, a
-heading, an image, a link, ...) is left alone, without a warning.
+heading, an image among other inlines, a link, ...) is left alone,
+without a warning.
+
+### A file is read once
+
+Within one conversion a file is read once, however many elements include
+it and whatever they are: every include of it sees the same content, even
+if the file changes meanwhile. A file read as a document is parsed once
+for each format it is read as; a file that cannot be read fails the same
+way for every element, each with its own warning (section 3). Each
+include is still done on its own: ranges, `dedent`, heading shifts,
+rewritten paths and nested includes (which depend on the including file:
+depth and cycles) are those of the element. Nothing is kept from one
+conversion to the next. The Lua filter tells two files apart by their
+paths, as for cycles; the built-in resolves links.
 
 ## 2. Paths, and what may be read
 
@@ -225,7 +285,8 @@ path, a main document read from a URL:
 - **the element is left exactly as it was**, attributes and content,
   nothing appended (but for the rewriting of its path when it is inside
   included content, section 1, and a div's own includes, done as any
-  others), and
+  others); for an image alone in its paragraph, the paragraph is left so
+  and no div is made; and
 - **a warning** through pandoc's log names the path, the reason, and the
   file holding the element **(open)**: so pandoc's
   `--fail-if-warnings` is the strict mode, and without it the document

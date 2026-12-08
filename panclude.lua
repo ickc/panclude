@@ -10,10 +10,14 @@ panclude.lua: the include attribute, as a pandoc Lua filter.
     ::: {include="chapters/intro.md" shift-heading-level-by=1}
     :::
 
+    ![A caption](#fig-bands){include="analysis.ipynb"}
+
 The included content goes after what the element holds: a code block's
 text gets the file's text, verbatim; with raw="FORMAT" the block becomes
-raw content; a div gets the file's blocks, read as a document. What the
-element holds is not looked at. A relative path starts at the directory of
+raw content; a div gets the file's blocks, read as a document; an image
+alone in its paragraph gets a div around the paragraph, which includes the
+file. What the element holds is not looked at. A file is read once in a
+conversion. A relative path starts at the directory of
 the file holding the element. When an include fails, the element is left
 as it was, with a warning in pandoc's log (so --fail-if-warnings makes it
 an error).
@@ -98,23 +102,28 @@ end
 -- Where the document is
 
 -- The context of the elements of one file: the directory its relative
--- paths start at, its name in messages, how deep it is, and the files
--- including it (for cycles).
+-- paths start at, its name in messages, how deep it is, the files
+-- including it (for cycles), the names of the media its included content
+-- brought (media), and the files read so far in this conversion (files,
+-- shared by every context: made anew for each document, so nothing is
+-- kept once the document is done).
 local function main_context()
   -- Quarto runs pandoc on a temporary copy of the page it renders, and
   -- names the page itself in quarto.doc.input_file.
   local first = (quarto and quarto.doc and quarto.doc.input_file) or PANDOC_STATE.input_files[1]
   local cwd = pandoc.system.get_working_directory()
   if not first or first == '-' then
-    return { dir = '.', name = 'standard input', depth = 0, chain = {}, cwd = cwd }
+    return { dir = '.', name = 'standard input', depth = 0, chain = {}, cwd = cwd,
+             media = {}, files = {} }
   end
   if is_url(first) then
-    return { url = true, name = first, depth = 0, chain = {}, cwd = cwd }
+    return { url = true, name = first, depth = 0, chain = {}, cwd = cwd,
+             media = {}, files = {} }
   end
   local key = lexical(path.is_absolute(first) and first or path.join({ cwd, first }))
   return {
     dir = path.directory(first), name = first, depth = 0,
-    chain = { [key] = true }, cwd = cwd,
+    chain = { [key] = true }, cwd = cwd, media = {}, files = {},
   }
 end
 
@@ -143,7 +152,7 @@ end
 -- A file's text: UTF-8 checked, a byte order mark dropped, line endings
 -- as '\n'. Returns nil and the reason when it cannot. Errors from the
 -- system are not passed on: the reason is one of a few fixed phrases.
-local function read_text(open)
+local function read_file(open)
   local f, _, code = io.open(open, 'rb')
   if not f then
     return nil, code == 2 and 'not found' or 'cannot be read'
@@ -155,6 +164,25 @@ local function read_text(open)
   text = text:gsub('^\239\187\191', '')
   text = text:gsub('\r\n?', '\n')
   return text
+end
+
+-- What a conversion has read of one file: read once, whether it is
+-- included once or many times, so that every include of it sees the same
+-- content. Its text or the reason there is none, and the documents read
+-- from it, by format.
+local function file_entry(file, ctx)
+  local entry = ctx.files[file.key]
+  if not entry then
+    entry = { documents = {} }
+    entry.text, entry.reason = read_file(file.open)
+    ctx.files[file.key] = entry
+  end
+  return entry
+end
+
+local function read_text(file, ctx)
+  local entry = file_entry(file, ctx)
+  return entry.text, entry.reason
 end
 
 local function warn(include, ctx, reason)
@@ -208,7 +236,7 @@ local function include_code(cb, ctx)
   local file
   if opts then file, reason = locate(include, ctx) end
   local text
-  if file then text, reason = read_text(file.open) end
+  if file then text, reason = read_text(file, ctx) end
   if not text then
     warn(include, ctx, reason)
     return nil
@@ -305,8 +333,10 @@ end
 -- The included content's relative paths, rewritten to name the same
 -- files from the including file's directory: an image's, a link's, and
 -- the include of an element whose include failed. Applied at each level
--- of nesting, they name the files from the main document's directory.
-local function rebase(blocks, prefix)
+-- of nesting, they name the files from the main document's directory. An
+-- image naming media that a reader put in the media bag (a notebook's
+-- output) names no file: it is left as it is.
+local function rebase(blocks, prefix, media)
   if prefix == '' then return blocks end
   local function rebase_include(el)
     if el.attributes.include then
@@ -315,11 +345,46 @@ local function rebase(blocks, prefix)
     end
   end
   return blocks:walk({
-    Image = function(img) img.src = rebase_target(img.src, prefix); return img end,
+    Image = function(img)
+      if not media[img.src] then img.src = rebase_target(img.src, prefix) end
+      return rebase_include(img) or img
+    end,
     Link = function(link) link.target = rebase_target(link.target, prefix); return link end,
     CodeBlock = rebase_include,
     Div = rebase_include,
   })
+end
+
+-- A file's text read as a document of a format: its blocks, and the
+-- names of the media its reader put in the media bag. They are told from
+-- what the bag held by reading with the bag empty; what it held is then
+-- put back, but for a name the reader has just used (as inserting it
+-- would have replaced it). Returns nil when pandoc cannot read it:
+-- pandoc's message can quote the file, so it is not passed on.
+local function read_as(text, format)
+  local held = {}
+  for name, mime, contents in pandoc.mediabag.items() do
+    held[#held + 1] = { name, mime, contents }
+  end
+  if #held > 0 then pandoc.mediabag.empty() end
+  local ok, doc = pcall(pandoc.read, text, format, part_options())
+  local media = {}
+  for _, item in ipairs(pandoc.mediabag.list()) do media[item.path] = true end
+  for _, item in ipairs(held) do
+    if not media[item[1]] then pandoc.mediabag.insert(item[1], item[2], item[3]) end
+  end
+  if not ok then return nil end
+  return { blocks = doc.blocks, media = media }
+end
+
+-- The document read from a file as a format, read once in a conversion
+-- (as its text is). Returns false when pandoc cannot read it.
+local function read_document(file, text, format, ctx)
+  local documents = file_entry(file, ctx).documents
+  local name = type(format) == 'table'
+    and format.format .. '+' .. table.concat(format.extensions, '+') or format
+  if documents[name] == nil then documents[name] = read_as(text, format) or false end
+  return documents[name]
 end
 
 local expand -- function(blocks, ctx): the blocks with their includes done
@@ -341,15 +406,12 @@ local function include_div(div, ctx)
     file, reason = nil, 'a cycle: the file is already being included'
   end
   local text
-  if file then text, reason = read_text(file.open) end
+  if file then text, reason = read_text(file, ctx) end
   local doc
   if text then
     local format = reader_format(attrs.format, include)
-    local ok, result = pcall(pandoc.read, text, format, part_options())
-    if ok then
-      doc = result
-    else
-      -- pandoc's message can quote the file, so it is not passed on.
+    doc = read_document(file, text, format, ctx)
+    if not doc then
       reason = ('pandoc cannot read it as "%s"'):format(
         type(format) == 'table' and format.format or format)
     end
@@ -365,10 +427,15 @@ local function include_div(div, ctx)
   local inner = {
     dir = path.directory(file.open), name = file.open,
     depth = ctx.depth + 1, chain = chain, cwd = ctx.cwd,
+    media = {}, files = ctx.files,
   }
+  for name in pairs(doc.media) do inner.media[name] = true end
+  -- (the walk makes new blocks: the document kept for the next include
+  -- of the file is not changed)
   local blocks = expand(doc.blocks, inner)
   blocks = shift_headings(blocks, shift)
-  blocks = rebase(blocks, directory_of(include))
+  blocks = rebase(blocks, directory_of(include), inner.media)
+  for name in pairs(inner.media) do ctx.media[name] = true end
 
   -- Appended to the div's own blocks, whose includes are this file's.
   local own = expand(div.content, ctx)
@@ -378,6 +445,30 @@ local function include_div(div, ctx)
   attrs.format = nil
   attrs['shift-heading-level-by'] = nil
   return div
+end
+
+------------------------------------------------------------------------
+-- An image alone in its paragraph: a div around the paragraph
+
+-- The paragraph becomes a div that holds it and includes the file, with
+-- the three attributes a div's include reads moved from the image to the
+-- div: what holds an image cannot hold a document's blocks. Returns nil
+-- when the paragraph is not such a one, or when the include fails (the
+-- paragraph is then left as it was).
+local DIV_ATTRIBUTES = { 'include', 'format', 'shift-heading-level-by' }
+
+local function include_image(para, ctx)
+  local image = #para.content == 1 and para.content[1]
+  if not image or image.t ~= 'Image' or not image.attributes.include then return nil end
+  local bare = image:clone()
+  local attributes = {}
+  for _, name in ipairs(DIV_ATTRIBUTES) do
+    attributes[name] = bare.attributes[name]
+    bare.attributes[name] = nil
+  end
+  local holder = para:clone()
+  holder.content = { bare }
+  return include_div(pandoc.Div({ holder }, pandoc.Attr('', {}, attributes)), ctx)
 end
 
 ------------------------------------------------------------------------
@@ -398,6 +489,14 @@ local function include_filter(ctx)
         local done = include_div(div, ctx)
         if done then return done, false end
       end
+    end,
+    Para = function(para)
+      local done = include_image(para, ctx)
+      if done then return done, false end
+    end,
+    Plain = function(plain)
+      local done = include_image(plain, ctx)
+      if done then return done, false end
     end,
   }
 end

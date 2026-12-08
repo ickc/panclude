@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- An image alone in its paragraph may carry `include`:
+  `![caption](#fig-bands){include="analysis.ipynb"}` becomes a div that
+  holds the paragraph and includes the file, as a div written so does.
+  The image keeps its target, for the filter that picks from the file's
+  content.
+- Media a reader finds inside an included file (a notebook's outputs and
+  attachments) stay in pandoc's media bag, and an image naming one is no
+  longer rewritten as a path: an included notebook in another directory
+  lost every output's image to that.
+- A file is read once in a conversion, however many elements include it,
+  and parsed once for each format. Nothing is kept between conversions.
 - Under Quarto, a relative path starts at the directory of the page being
   rendered, `quarto.doc.input_file`, rather than at that of the temporary
   copy Quarto runs pandoc on, where every relative include failed

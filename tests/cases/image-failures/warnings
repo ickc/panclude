@@ -1,0 +1,3 @@
+panclude: cannot include "missing.ipynb" in doc.md: not found
+panclude: cannot include "https://example.com/n.ipynb" in doc.md: a URL is not a path
+panclude: cannot include "part.md" in doc.md: shift-heading-level-by="x" is not a whole number

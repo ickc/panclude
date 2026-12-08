@@ -13,6 +13,8 @@ content to what the element holds:
 
 ::: {include="chapters/intro.md" shift-heading-level-by=1}
 :::
+
+![The fit, and its bands](#fig-bands){include="analysis.ipynb"}
 ````
 
 - **A code block** gets the file's text, verbatim, after its own.
@@ -21,6 +23,8 @@ content to what the element holds:
 - **A code block with `raw="FORMAT"`** becomes raw content for that output
   format.
 - **A div** gets the file's blocks, read as a document, after its own.
+- **An image alone in its paragraph** gets a div around the paragraph,
+  which includes the file as a div does.
 
 **Status: a draft.** [SPEC.md](SPEC.md) is the specification being worked
 out; `panclude.lua` implements it, and `tests/cases/` holds the cases
@@ -109,6 +113,42 @@ is rewritten to name the same file from the main document's directory:
 `![](fig.png)` in `chapters/intro.md` becomes `![](chapters/fig.png)`.
 URLs, absolute paths and `#fragments` are left alone.
 
+A notebook is such a document (`include="analysis.ipynb"`): its cells
+come as pandoc's reader gives them, and the images of its outputs are in
+pandoc's media bag, under the names the reader made, which are left as
+they are. Every format of an output comes (pandoc's `--ipynb-output`
+chooses on the main document only): picking a cell, an output and a
+format is a filter's work, after panclude.
+
+### An image alone in its paragraph
+
+```markdown
+![The fit, and its bands](#fig-bands){include="analysis.ipynb"}
+```
+
+is the same as
+
+```markdown
+::: {include="analysis.ipynb"}
+![The fit, and its bands](#fig-bands)
+:::
+```
+
+panclude puts a div around the paragraph (inside the figure, where pandoc
+has made the paragraph a figure's) and moves `include`, `format` and
+`shift-heading-level-by` from the image to it. The image keeps its
+target and everything else: panclude does not read the target. What
+`#fig-bands` picks from the file's content, a notebook's cell by its
+label for one, is for the filter that comes after. An image among other
+text is not an include, and is left alone.
+
+### A file is read once
+
+However many elements include a file, panclude reads it once in a
+conversion, and parses it once for each format it is read as: twenty
+figures from one notebook cost one reading of the notebook. Nothing is
+kept from one document to the next.
+
 ### Content of the element's own
 
 panclude appends: what the element holds stays, before the included
@@ -158,7 +198,8 @@ would under pandoc.
 
 A missing file, a range that selects nothing, text that is not UTF-8, a
 format pandoc cannot read, a cycle: the element is left exactly as it
-was, its content and all, and a warning goes to pandoc's log, naming the
+was, its content and all (an image's paragraph too: no div is made),
+and a warning goes to pandoc's log, naming the
 path, the file holding it and the reason, never the file's content:
 
 ```

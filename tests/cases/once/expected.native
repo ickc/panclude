@@ -1,0 +1,107 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "A"
+      , Space
+      , Str "file"
+      , Space
+      , Str "is"
+      , Space
+      , Str "read"
+      , Space
+      , Str "once"
+      , Space
+      , Str "in"
+      , Space
+      , Str "a"
+      , Space
+      , Str "conversion,"
+      , Space
+      , Str "however"
+      , Space
+      , Str "many"
+      , Space
+      , Str "elements"
+      , Space
+      , Str "include"
+      , Space
+      , Str "it."
+      , SoftBreak
+      , Str "Each"
+      , Space
+      , Str "include"
+      , Space
+      , Str "is"
+      , Space
+      , Str "still"
+      , Space
+      , Str "its"
+      , Space
+      , Str "own:"
+      , Space
+      , Str "the"
+      , Space
+      , Str "shift"
+      , Space
+      , Str "of"
+      , Space
+      , Str "one"
+      , Space
+      , Str "does"
+      , Space
+      , Str "not"
+      , Space
+      , Str "reach"
+      , Space
+      , Str "the"
+      , SoftBreak
+      , Str "others."
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Header
+          1
+          ( "a-heading" , [] , [] )
+          [ Str "A" , Space , Str "heading" ]
+      , Para
+          [ Str "A"
+          , Space
+          , Link
+              ( "" , [] , [] ) [ Str "reference" ] ( "one.md" , "" )
+          , Str "."
+          ]
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Header
+          3
+          ( "a-heading" , [] , [] )
+          [ Str "A" , Space , Str "heading" ]
+      , Para
+          [ Str "A"
+          , Space
+          , Link
+              ( "" , [] , [] ) [ Str "reference" ] ( "one.md" , "" )
+          , Str "."
+          ]
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Para [ Image ( "" , [] , [] ) [] ( "#x" , "" ) ]
+      , Header
+          1
+          ( "a-heading" , [] , [] )
+          [ Str "A" , Space , Str "heading" ]
+      , Para
+          [ Str "A"
+          , Space
+          , Link
+              ( "" , [] , [] ) [ Str "reference" ] ( "one.md" , "" )
+          , Str "."
+          ]
+      ]
+  , CodeBlock
+      ( "" , [] , [ ( "startFrom" , "1" ) ] ) "# A heading"
+  , CodeBlock
+      ( "" , [] , [ ( "startFrom" , "3" ) ] ) "A [reference][a]."
+  ]

@@ -1,0 +1,90 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "In"
+      , Space
+      , Str "included"
+      , Space
+      , Str "content,"
+      , Space
+      , Str "an"
+      , Space
+      , Str "image\8217s"
+      , Space
+      , Str "include"
+      , Space
+      , Str "that"
+      , Space
+      , Str "failed"
+      , Space
+      , Str "is"
+      , Space
+      , Str "rewritten"
+      , Space
+      , Str "as"
+      , Space
+      , Str "its"
+      , SoftBreak
+      , Str "other"
+      , Space
+      , Str "paths"
+      , Space
+      , Str "are,"
+      , Space
+      , Str "so"
+      , Space
+      , Str "that"
+      , Space
+      , Str "it"
+      , Space
+      , Str "still"
+      , Space
+      , Str "names"
+      , Space
+      , Str "the"
+      , Space
+      , Str "same"
+      , Space
+      , Str "file."
+      ]
+  , Div
+      ( "" , [] , [] )
+      [ Figure
+          ( "" , [] , [] )
+          (Caption
+             Nothing [ Plain [ Str "not" , Space , Str "there" ] ])
+          [ Plain
+              [ Image
+                  ( "" , [] , [ ( "include" , "sub/missing.ipynb" ) ] )
+                  [ Str "not" , Space , Str "there" ]
+                  ( "#x" , "" )
+              ]
+          ]
+      , Figure
+          ( "" , [] , [] )
+          (Caption Nothing [ Plain [ Str "there" ] ])
+          [ Div
+              ( "" , [] , [] )
+              [ Plain
+                  [ Image ( "" , [] , [] ) [ Str "there" ] ( "#y" , "" )
+                  ]
+              , Para
+                  [ Str "A"
+                  , Space
+                  , Link
+                      ( "" , [] , [] )
+                      [ Str "link" ]
+                      ( "sub/deeper/c.md" , "" )
+                  , Space
+                  , Str "from"
+                  , Space
+                  , Str "the"
+                  , Space
+                  , Str "deepest"
+                  , Space
+                  , Str "file."
+                  ]
+              ]
+          ]
+      ]
+  ]
