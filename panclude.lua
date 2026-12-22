@@ -1,5 +1,5 @@
 --[[
-panclude.lua: the include attribute, as a pandoc Lua filter.
+panclude.lua 0.1.0: the include attribute, as a pandoc Lua filter.
 
     ```{.haskell include="src/Main.hs" startLine=10 endLine=24}
     ```
@@ -44,10 +44,11 @@ local SEPARATORS = WINDOWS and '[/\\]' or '/'
 ------------------------------------------------------------------------
 -- Small helpers
 
--- A whole number in decimal, as an attribute's text; nil if it is not.
+-- A whole number in decimal, as an attribute's text; nil if it is not, or
+-- has more than nine digits.
 local function whole(text, negative_allowed)
   local pattern = negative_allowed and '^%-?%d+$' or '^%d+$'
-  if text and text:match(pattern) then return math.tointeger(tonumber(text)) end
+  if text and text:match(pattern) and #text:gsub('^%-', '') <= 9 then return math.tointeger(tonumber(text)) end
   return nil
 end
 
@@ -90,6 +91,12 @@ local function is_relative_target(target)
   return target ~= ''
     and not target:match('^[#?/\\]')
     and not target:match('^%a[%w+.-]*:')
+end
+
+-- An attribute removed, however often it was given: the reader keeps every
+-- one, attrs[name] is the first, and setting it to nil removes that alone.
+local function remove(attrs, name)
+  while attrs[name] do attrs[name] = nil end
 end
 
 local function rebase_target(target, prefix)
@@ -141,6 +148,8 @@ local function locate(include, ctx)
   if ctx.depth >= MAX_DEPTH then
     return nil, 'more than ' .. MAX_DEPTH .. ' nested includes'
   end
+  -- (as some systems would open it, and the built-in would resolve it)
+  if include:match(SEPARATORS .. '%.?$') then return nil, 'cannot be read' end
   local open
   if path.is_absolute(include) or ctx.dir == '.' or ctx.dir == '' then
     open = include
@@ -276,7 +285,7 @@ local function include_code(cb, ctx)
   cb.text = text
   for _, name in ipairs({ 'include', 'startLine', 'endLine', 'start-line',
                           'end-line', 'dedent' }) do
-    attrs[name] = nil
+    remove(attrs, name)
   end
   -- The source's numbers, when the file's lines are the block's first.
   if opts.startLine and own == '' and not attrs.startFrom then
@@ -380,6 +389,9 @@ local function read_document(file, text, format, ctx)
   return documents[name]
 end
 
+-- The attributes a div's include reads, and consumes.
+local DIV_ATTRIBUTES = { 'include', 'format', 'shift-heading-level-by' }
+
 local expand -- function(blocks, ctx): the blocks with their includes done
 
 local function include_div(div, ctx)
@@ -433,9 +445,7 @@ local function include_div(div, ctx)
   local own = expand(div.content, ctx)
   own:extend(blocks)
   div.content = own
-  attrs.include = nil
-  attrs.format = nil
-  attrs['shift-heading-level-by'] = nil
+  for _, name in ipairs(DIV_ATTRIBUTES) do remove(attrs, name) end
   return div
 end
 
@@ -446,8 +456,6 @@ end
 -- the three attributes a div's include reads moved from the image to the
 -- div: what holds an image cannot hold a document's blocks. Returns nil
 -- when the include fails (the paragraph is then left as it was).
-local DIV_ATTRIBUTES = { 'include', 'format', 'shift-heading-level-by' }
-
 local function lone_image(para)
   local image = #para.content == 1 and para.content[1]
   if image and image.t == 'Image' and image.attributes.include then return image end
@@ -458,7 +466,7 @@ local function include_image(para, image, ctx)
   local attributes = {}
   for _, name in ipairs(DIV_ATTRIBUTES) do
     attributes[name] = bare.attributes[name]
-    bare.attributes[name] = nil
+    remove(bare.attributes, name)
   end
   local holder = para:clone()
   holder.content = { bare }
@@ -486,7 +494,11 @@ local function include_filter(ctx)
   -- An element whose include failed: as it was, but for its path.
   local function failed(el)
     if prefix == '' then return nil end
-    el.attributes.include = rebase_target(el.attributes.include, prefix)
+    for i, attribute in ipairs(el.attributes) do
+      if attribute[1] == 'include' then
+        el.attributes[i] = { 'include', rebase_target(attribute[2], prefix) }
+      end
+    end
     return el
   end
   local filter = {

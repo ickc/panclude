@@ -1,7 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (unreleased)
 
+- The specification is settled for 0.1: a failed include leaves the element
+  and warns; the built-in reads the main document's directory unless given
+  roots; relative paths in included content are rewritten; a div's format is
+  its own, else its file extension's, else the main document's.
+- A number has at most nine digits; a longer one is a failure. (A heading
+  shifted by one near 2^63 came out differently from each implementation.)
+- A path ending in `/` or `/.` names a directory, so it fails, whatever is
+  there.
+- An attribute given twice: the first counts, and the step removes both. The
+  Lua filter left the second `include`, for a second run to include.
 - An image alone in its paragraph may carry `include`:
   `![caption](#fig-bands){include="analysis.ipynb"}` becomes a div that
   holds the paragraph and includes the file, as a div written so does.

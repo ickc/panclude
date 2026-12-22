@@ -1,0 +1,43 @@
+name: Release
+
+# A tag vX.Y.Z makes a GitHub release with panclude.lua, once the tests pass
+# on the tagged commit and the filter, pixi.toml and the changelog all name
+# that version. Run by hand, it checks the same and releases nothing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: One version everywhere
+        id: version
+        run: |
+          version=$(sed -n 's/^panclude\.lua \([0-9.]*\):.*/\1/p' panclude.lua)
+          echo "panclude.lua: $version"
+          grep -qxF "version = \"$version\"" pixi.toml
+          grep -qF "## $version (" CHANGELOG.md
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "v$version" ]
+            if grep -qF "## $version (unreleased)" CHANGELOG.md; then exit 1; fi
+          fi
+      - name: Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" panclude.lua --verify-tag \
+            --title "panclude $GITHUB_REF_NAME" \
+            --notes "What changed: [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."

@@ -1,0 +1,70 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "Of"
+      , Space
+      , Str "an"
+      , Space
+      , Str "attribute"
+      , Space
+      , Str "given"
+      , Space
+      , Str "twice"
+      , Space
+      , Str "the"
+      , Space
+      , Str "first"
+      , Space
+      , Str "counts,"
+      , Space
+      , Str "and"
+      , Space
+      , Str "both"
+      , Space
+      , Str "go."
+      ]
+  , CodeBlock ( "" , [ "x" ] , [] ) "one"
+  , Div
+      ( "" , [] , [] )
+      [ Para [ Str "Included." ]
+      , CodeBlock
+          ( ""
+          , []
+          , [ ( "include" , "sub/none.txt" )
+            , ( "include" , "sub/x.txt" )
+            ]
+          )
+          ""
+      ]
+  , Para
+      [ Str "When"
+      , Space
+      , Str "the"
+      , Space
+      , Str "include"
+      , Space
+      , Str "fails"
+      , Space
+      , Str "both"
+      , Space
+      , Str "stay;"
+      , Space
+      , Str "in"
+      , Space
+      , Str "included"
+      , Space
+      , Str "content"
+      , Space
+      , Str "both"
+      , Space
+      , Str "are"
+      , Space
+      , Str "rewritten."
+      ]
+  , Div
+      ( ""
+      , []
+      , [ ( "include" , "none.md" ) , ( "include" , "sub/a.md" ) ]
+      )
+      []
+  ]

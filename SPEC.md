@@ -1,4 +1,4 @@
-# panclude: specification (draft)
+# panclude: specification, version 0.1
 
 One behaviour, two implementations: `panclude.lua`, a Lua filter for stock
 pandoc, run first; and a step built into libpandoc, named in the filter
@@ -7,21 +7,28 @@ element's own; raw content is `raw=FORMAT` beside it; an image alone in
 its paragraph gets a div around the paragraph, which includes the file. A
 file is read once in a conversion.
 
-This draft fixes the details both implementations must agree on. Points
-marked **(open)** may still change. Nothing is released.
+This is what both implementations do, and what documents can rely on:
+the attributes' names and meaning, the reasons of failures (section 3) and
+the step's name and entry in a filter list (section 4). The version is the
+Lua filter's, first two numbers; the changelog says what a new one breaks.
 
 ## 1. What is included
 
-An element pandoc's reader has parsed carries `include="PATH"`. The step
+An element pandoc's reader has parsed carries `include="PATH"`, anywhere
+in the document: in a list, a table's cell, a note, the metadata. The step
 appends the file's content to the element's own, and never interprets
 either beyond what the element says. It does not look at the element's
 own content: whatever consumes the element (the filter that owns its
 class) tells the two apart, if it needs to. Without the step, the element
 shows what it holds.
 
-A number in an attribute the step reads is a whole number written in
-decimal digits (`7`, `07`; `-1` only where said); anything else
-(`0x7`, `1.0`, `x`, empty) is a failure (section 3).
+A number in an attribute the step reads is a whole number written in one
+to nine decimal digits (`7`, `07`; `-1` only where said); anything else
+(`0x7`, `1.0`, `x`, empty, ten digits) is a failure (section 3).
+
+Of an attribute given twice, the first counts. Where the step removes an
+attribute, it removes every one of that name, so that a second run finds
+none.
 
 ### A code block: the file's text, verbatim
 
@@ -74,7 +81,7 @@ caption: Sales by region
 - Everything else on the block stays, so the filter that owns its class
   (a table from CSV, a diagram) sees a block that held the text all
   along.
-- Not in this version **(open)**: named snippets
+- Not in this version: named snippets
   (pandoc-include-code's `snippet=NAME`), inline code, spans.
 
 ### A code block with `raw="FORMAT"`: raw content
@@ -111,7 +118,7 @@ classes and other attributes go with it. An empty `raw` is a failure.
   `shift-heading-level-by` does not shift their headings; when the div is
   itself in included content, their paths are rewritten with the rest of
   that content.
-- **Format (open):** the div's `format` (as pandoc's `-f` takes it,
+- **Format:** the div's `format` (as pandoc's `-f` takes it,
   extensions included) if given, with pandoc's defaults for that format;
   else, when the file's extension names a format other than markdown
   (`.rst`, `.org`, `.tex`, `.html`, ..., as pandoc names a format from
@@ -160,7 +167,7 @@ classes and other attributes go with it. An empty `raw` is a failure.
   apart by their paths, with `.` and `..` resolved as text, so a cycle
   through a symbolic link or a name differing in case ends at the depth
   limit; the built-in resolves links.
-- **Relative paths in the included content (open):** an image's or
+- **Relative paths in the included content:** an image's or
   a link's target that is a relative path is rewritten so that it names
   the same file from the main document's directory. A target is a
   relative path unless it is empty, starts with `#`, `?`, `/` or `\`, or
@@ -247,13 +254,14 @@ paths, as for cycles; the built-in resolves links.
   itself, `quarto.doc.input_file`, not the copy.
 - A path is taken as written: no globs, no `~`. A URL (a scheme of two
   letters or more, then `:`, such as `https:` or `file:`) is a failure,
-  and so is an empty path. When the main document is itself read from a
+  and so is an empty path. One ending in `/` or `/.` names a directory,
+  whatever is there, so it cannot be read. When the main document is itself read from a
   URL, every include fails: there is no directory to start from.
 - **`panclude.lua`** reads what pandoc's Lua can read: anything the
   process can. Its documentation says so.
 - **The built-in** reads only inside its **roots**, directories and
   what is below them:
-  - by default the main document's directory **(open)**: its first input
+  - by default the main document's directory: its first input
     file's, or the working directory for standard input (also for the
     input a libpandoc host gives `pandoc_convert`, which pandoc reads
     from a temporary file);
@@ -295,7 +303,7 @@ path, a main document read from a URL:
   others); for an image alone in its paragraph, the paragraph is left so
   and no div is made; and
 - **a warning** through pandoc's log names the path, the reason, and the
-  file holding the element **(open)**: so pandoc's
+  file holding the element: so pandoc's
   `--fail-if-warnings` is the strict mode, and without it the document
   degrades as it does where the step is absent.
 
@@ -314,7 +322,7 @@ directory), and `REASON` one of:
 | failure | `REASON` |
 |---|---|
 | no such file | `not found` |
-| the file cannot be opened or read (a directory, no permission) | `cannot be read` |
+| the file cannot be opened or read (a directory, a path written as one, no permission) | `cannot be read` |
 | outside the roots, as written (the built-in) | `outside the roots` |
 | inside them as written, outside once symbolic links are resolved (the built-in) | `a symbolic link leads outside the roots` |
 | no roots at all (the built-in: pandoc's sandbox, `untrusted`, `"roots": []`) | `there are no roots, so no file is included` |

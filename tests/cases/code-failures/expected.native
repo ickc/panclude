@@ -58,4 +58,9 @@ Pandoc
       , [ ( "include" , "missing.txt" ) , ( "raw" , "latex" ) ]
       )
       "the raw form"
+  , CodeBlock
+      ( "" , [] , [ ( "include" , "file.txt/" ) ] )
+      "a file written as a directory"
+  , CodeBlock
+      ( "" , [] , [ ( "include" , "file.txt/." ) ] ) "the same"
   ]
