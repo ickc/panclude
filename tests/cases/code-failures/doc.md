@@ -23,3 +23,11 @@ an empty path
 ```{include="missing.txt" raw="latex"}
 the raw form
 ```
+
+```{include="file.txt/"}
+a file written as a directory
+```
+
+```{include="file.txt/."}
+the same
+```

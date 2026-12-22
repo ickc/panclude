@@ -26,9 +26,9 @@ content to what the element holds:
 - **An image alone in its paragraph** gets a div around the paragraph,
   which includes the file as a div does.
 
-**Status: a draft.** [SPEC.md](SPEC.md) is the specification being worked
-out; `panclude.lua` implements it, and `tests/cases/` holds the cases
-both implementations must pass. Nothing is released yet.
+**Status: alpha.** What it does is settled for 0.1 and written down in
+[SPEC.md](SPEC.md); `tests/cases/` holds the cases both implementations
+(below) must pass. See "Versions" for what may still change.
 
 ## Usage
 
@@ -296,7 +296,21 @@ pixi run gen-cases NAME            # rewrite what a case expects; review with gi
 of another implementation. The cases marked `only: builtin` (roots,
 symbolic links, `untrusted`, pandoc's sandbox) are the step built into
 libpandoc's, whose CI runs every case against it; `pixi run test` skips
-them.
+them. That CI also gives both implementations random documents and compares
+what they make of them.
+
+A release: the version in `panclude.lua`'s first lines, `pixi.toml` and
+`CHANGELOG.md` (its date in place of "unreleased"), then a tag `vX.Y.Z`,
+from which CI makes the GitHub release.
+
+## Versions
+
+`panclude.lua` names its version in its first lines. While it is 0.x, a new
+minor version (0.2) may change what a document gives, and
+[CHANGELOG.md](CHANGELOG.md) says what; a patch (0.1.1) only brings the
+filter to what the specification says. What is promised is the
+specification's: the attributes, the reasons in the warnings, the name
+`panclude` in a filter list and its `roots`.
 
 ## Why an attribute
 

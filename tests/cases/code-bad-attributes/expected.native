@@ -107,4 +107,10 @@ Pandoc
       , [ ( "include" , "x.txt" ) , ( "dedent" , "" ) ]
       )
       "empty"
+  , CodeBlock
+      ( ""
+      , []
+      , [ ( "include" , "x.txt" ) , ( "endLine" , "1234567890" ) ]
+      )
+      "ten digits"
   ]

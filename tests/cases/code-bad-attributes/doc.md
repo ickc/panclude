@@ -32,3 +32,7 @@ negative
 ```{include="x.txt" dedent=""}
 empty
 ```
+
+```{include="x.txt" endLine=1234567890}
+ten digits
+```

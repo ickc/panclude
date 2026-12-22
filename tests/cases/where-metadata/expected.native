@@ -1,0 +1,38 @@
+Pandoc
+  Meta
+    { unMeta =
+        fromList
+          [ ( "abstract"
+            , MetaBlocks
+                [ Para [ Str "Before." ]
+                , Div ( "" , [] , [] ) [ Para [ Str "Included." ] ]
+                ]
+            )
+          ]
+    }
+  [ Para
+      [ Str "An"
+      , Space
+      , Str "include"
+      , Space
+      , Str "in"
+      , Space
+      , Str "the"
+      , Space
+      , Str "metadata"
+      , Space
+      , Str "is"
+      , Space
+      , Str "done"
+      , Space
+      , Str "as"
+      , Space
+      , Str "one"
+      , Space
+      , Str "in"
+      , Space
+      , Str "the"
+      , Space
+      , Str "text."
+      ]
+  ]
