@@ -131,6 +131,11 @@ classes and other attributes go with it. An empty `raw` is a failure.
   does not set it: the filter assumes markdown, with the document's
   extensions when markdown has them all, else with markdown's defaults
   (the main reader is then not markdown, and its extensions do not fit).
+- The file's tabs are made spaces to the main document's tab stop, as
+  pandoc makes that document's own; not in a file read as `t2t`, `man` or
+  `tsv`, where a tab has a meaning. With `--preserve-tabs` the built-in
+  keeps them; a Lua filter is not told of it, and makes them spaces. (A
+  file included as text, in a code or raw block, keeps its tabs.)
 - The file is read with the main document's other reader options (tab
   stop, default image extension, ...), but as a part of a document, not
   a standalone one: so a reader such as rst's does not take a lone first
