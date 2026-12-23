@@ -351,6 +351,19 @@ local function inner_prefix(outer, include)
   return rebase_target(dir, outer)
 end
 
+-- A file's text with its tabs made spaces to the tab stop, as pandoc
+-- makes the main document's. (A filter is not told of --preserve-tabs.)
+-- Formats in which a tab has a meaning keep theirs, as pandoc has it.
+local KEEP_TABS = { t2t = true, man = true, tsv = true }
+local function expand_tabs(text, format)
+  local stop = PANDOC_READER_OPTIONS.tab_stop
+  local name = type(format) == 'table' and format.format or format:match('^[^+-]*')
+  if stop < 1 or KEEP_TABS[name] or not text:find('\t', 1, true) then return text end
+  return (text:gsub('([^\t\n]*)([\t\n]?)', function(before, sep)
+    if sep == '\t' then return before .. (' '):rep(stop - utf8.len(before) % stop) end
+  end))
+end
+
 -- A file's text read as a document of a format: its blocks, and the
 -- names of the media its reader put in the media bag. They are told from
 -- what the bag held by reading with the bag empty; what it held is then
@@ -364,7 +377,7 @@ local function read_as(text, format)
     held[#held + 1] = { name, mime, contents }
   end
   if #held > 0 then pandoc.mediabag.empty() end
-  local ok, doc = pcall(pandoc.read, text, format, part_options())
+  local ok, doc = pcall(pandoc.read, expand_tabs(text, format), format, part_options())
   local media = {}
   if ok then
     for _, item in ipairs(pandoc.mediabag.list()) do media[item.path] = true end

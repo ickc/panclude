@@ -21,6 +21,9 @@
   attachments) stay in pandoc's media bag, and an image naming one is no
   longer rewritten as a path: an included notebook in another directory
   lost every output's image to that.
+- The tabs of an included document are made spaces to the tab stop, as the
+  main document's are, so that included text reads as it would in place: they
+  stayed in code, math and raw HTML, and shifted a simple table's columns.
 - A file is read once in a conversion, however many elements include it,
   and parsed once for each format. Nothing is kept between conversions.
 - Under Quarto, a relative path starts at the directory of the page being
