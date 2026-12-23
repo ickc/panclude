@@ -443,7 +443,9 @@ local function include_div(div, ctx)
   for key in pairs(ctx.chain) do chain[key] = true end
   chain[file.key] = true
   local inner = {
-    dir = path.directory(file.open), name = file.open,
+    -- (in messages with '/' on every system)
+    dir = path.directory(file.open),
+    name = WINDOWS and (file.open:gsub('\\', '/')) or file.open,
     depth = ctx.depth + 1, chain = chain, cwd = ctx.cwd,
     prefix = inner_prefix(ctx.prefix, include), media = doc.media,
     files = ctx.files,

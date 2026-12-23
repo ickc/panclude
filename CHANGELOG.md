@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- Tested on linux-64, linux-aarch64, osx-64, osx-arm64 and win-64. On
+  Windows, messages name included files with `/`, and the porting filter
+  writes paths with `/`.
 - The specification is settled for 0.1: a failed include leaves the element
   and warns; the built-in reads the main document's directory unless given
   roots; relative paths in included content are rewritten; a div's format is

@@ -5,18 +5,23 @@ on:
     branches: [main]
   pull_request:
   workflow_call: # release.yml's
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # default is the latest pandoc 3.x; pandoc-min is the oldest supported
-        environment: [default, pandoc-min]
+        # default is the latest pandoc 3.x, on linux-64, linux-aarch64,
+        # osx-64, osx-arm64 and win-64; pandoc-min is the oldest supported
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2022]
+        environment: [default]
+        include:
+          - { os: ubuntu-latest, environment: pandoc-min }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3

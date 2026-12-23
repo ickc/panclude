@@ -26,12 +26,11 @@ local specs = {}
 if #arg > 0 then
   for _, a in ipairs(arg) do specs[#specs + 1] = a end
 else
-  -- Discover spec/*_spec.lua via `ls`. We avoid lfs to stay stdlib-only.
-  local p = io.popen("ls " .. script_dir .. "*_spec.lua 2>/dev/null")
-  if p then
-    for line in p:lines() do specs[#specs + 1] = line end
-    p:close()
+  -- Discover spec/*_spec.lua. We avoid lfs to stay stdlib-only.
+  for _, name in ipairs(pandoc.system.list_directory(script_dir)) do
+    if name:match("_spec%.lua$") then specs[#specs + 1] = script_dir .. name end
   end
+  table.sort(specs)
 end
 
 for _, s in ipairs(specs) do

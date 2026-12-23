@@ -74,8 +74,12 @@ end
 
 -- The path, rewritten to start at the document's directory.
 local function rebase(file, dir)
-  if dir == '.' or dir == '' or path.is_absolute(file) then return file end
-  return path.make_relative(file, dir, true)
+  -- (on Windows '/x' is not "absolute", but starts no directory either)
+  if dir == '.' or dir == '' or path.is_absolute(file) or file:match('^/') then return file end
+  local rebased = path.make_relative(file, dir, true)
+  -- A path written into a document has '/' on every system.
+  if path.separator == '\\' then rebased = rebased:gsub('\\', '/') end
+  return rebased
 end
 
 local function attr_text(attrs)
