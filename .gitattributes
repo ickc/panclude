@@ -1,4 +1,6 @@
 pixi.lock merge=binary linguist-language=YAML linguist-generated=true
+# Line endings as committed, on Windows too.
+* text=auto eol=lf
 # The cases hold files byte for byte: CRLF, a byte order mark, text that
 # is not UTF-8.
 tests/cases/** -text

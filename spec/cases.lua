@@ -2,6 +2,8 @@
 -- section 7) with `pandoc` and the Lua filter, and read what it expects.
 -- Used by spec/cases_spec.lua and spec/gen_cases.lua.
 
+local sh = require("sh")
+
 local M = {}
 
 M.ROOT = "tests/cases"
@@ -32,22 +34,16 @@ local function lines(s)
   return t
 end
 
-local function quote(s)
-  return "'" .. s:gsub("'", "'\\''") .. "'"
-end
-
 -- The names of the cases, sorted.
 function M.list(root)
   root = root or M.ROOT
   local names = {}
-  local p = assert(io.popen("ls " .. quote(root)))
-  for name in p:lines() do
+  for _, name in ipairs(pandoc.system.list_directory(root)) do
     if read(root .. "/" .. name .. "/args") or read(root .. "/" .. name .. "/doc.md")
         or read(root .. "/" .. name .. "/stdin") then
       names[#names + 1] = name
     end
   end
-  p:close()
   table.sort(names)
   return names
 end
@@ -66,19 +62,6 @@ function M.load(name, root)
   case.warnings = lines(read(dir .. "/warnings"))
   case.status = tonumber((read(dir .. "/status") or "0"):match("%d+"))
   return case
-end
-
--- Run a shell command in the case's directory; return its stdout, its
--- stderr and its exit status.
-local function sh(case, command)
-  local err_path = os.tmpname()
-  local p = assert(io.popen("cd " .. quote(case.dir) .. " && " .. command ..
-    " 2>" .. quote(err_path), "r"))
-  local out = p:read("a")
-  local _, _, status = p:close()
-  local err = read(err_path) or ""
-  os.remove(err_path)
-  return out, err, status
 end
 
 -- The messages of a pandoc log (--log): a filter's warning's message,
@@ -102,30 +85,31 @@ function M.run(case, filter)
   local args, has_filter = {}, false
   for _, a in ipairs(case.args) do
     if a:find("{panclude}", 1, true) then has_filter = true end
-    args[#args + 1] = quote((a:gsub("{panclude}", function() return filter end)))
+    args[#args + 1] = sh.quote((a:gsub("{panclude}", function() return filter end)))
   end
-  if not has_filter then table.insert(args, 1, quote("--lua-filter=" .. filter)) end
-  local log_path = os.tmpname()
+  if not has_filter then table.insert(args, 1, sh.quote("--lua-filter=" .. filter)) end
   -- A libpandoc host names the reader in PANDOC_INPUT_FORMAT; stock
   -- pandoc does not, unless the case says so.
-  local env = { "PANDOC_INPUT_FORMAT=" }
+  local env = { { "PANDOC_INPUT_FORMAT", "" } }
   for _, e in ipairs(case.env) do
     local k, v = e:match("^([%w_]+)=(.*)$")
-    env[#env + 1] = k .. "=" .. quote(v)
+    env[#env + 1] = { k, v }
   end
-  local command = table.concat(env, " ") .. " pandoc " .. table.concat(args, " ") ..
-    " -s -t native --log=" .. quote(log_path)
-  if case.stdin then command = command .. " <" .. quote(case.stdin) end
-  local out, err, status = sh(case, command)
-  local log = read(log_path)
-  os.remove(log_path)
-  return { native = out, warnings = warnings(log), status = status, stderr = err }
+  return pandoc.system.with_temporary_directory("panclude-case", function(tmp)
+    local log_path = pandoc.path.join({ tmp, "log.json" })
+    local command = "pandoc " .. table.concat(args, " ") ..
+      " -s -t native --log=" .. sh.quote(log_path)
+    if case.stdin then command = command .. " <" .. sh.quote(case.stdin) end
+    local out, err, status = sh.run(case.dir, command, env)
+    local log = read(log_path)
+    return { native = out, warnings = warnings(log), status = status, stderr = err }
+  end)
 end
 
 -- The expected document, as this pandoc writes it.
 function M.expected(case)
   if not case.expected then return nil end
-  local out, err, status = sh(case, "pandoc expected.native -f native -s -t native")
+  local out, err, status = sh.run(case.dir, "pandoc expected.native -f native -s -t native")
   assert(status == 0, case.name .. "/expected.native: " .. err)
   return out
 end

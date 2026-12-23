@@ -4,32 +4,15 @@
 -- document's end. Each pandoc run is one conversion: nothing is kept
 -- from one to the next.
 
+local run = require("sh").run
+
 local cwd = pandoc.system.get_working_directory()
 local FILTER = pandoc.path.join({ cwd, "panclude.lua" })
-
-local function read(file)
-  local f = io.open(file, "rb")
-  if not f then return nil end
-  local s = f:read("a")
-  f:close()
-  return s
-end
 
 local function write(file, s)
   local f = assert(io.open(file, "wb"))
   f:write(s)
   f:close()
-end
-
--- Run pandoc in a directory; return stdout and stderr.
-local function run(dir, args)
-  local err_path = os.tmpname()
-  local p = assert(io.popen("cd '" .. dir .. "' && pandoc " .. args .. " 2>" .. err_path, "r"))
-  local out = p:read("a")
-  p:close()
-  local err = read(err_path) or ""
-  os.remove(err_path)
-  return out, err
 end
 
 local function has(s, sub)
@@ -44,6 +27,14 @@ local open = io.open
 io.open = function(name, ...)
   opened[name] = (opened[name] or 0) + 1
   return open(name, ...)
+end
+-- (what the filter reads with on Windows)
+local read_file = pandoc.system.read_file
+if read_file then
+  pandoc.system.read_file = function(name)
+    opened[name] = (opened[name] or 0) + 1
+    return read_file(name)
+  end
 end
 local filters = dofile(%q)
 filters[#filters + 1] = {
@@ -97,7 +88,7 @@ describe("a file in one conversion", function()
       write(pandoc.path.join({ dir, "sub", "inner.md" }), '```{include="../part.md"}\n```\n')
       local shim = pandoc.path.join({ dir, "shim.lua" })
       write(shim, SHIM)
-      local out, err = run(dir, "doc.md -L shim.lua -t html")
+      local out, err = run(dir, "pandoc doc.md -L shim.lua -t html")
       has(err, "opened part.md: 1\n")
       has(err, "opened missing.txt: 1\n")
       has(err, "opened sub/inner.md: 1\n")

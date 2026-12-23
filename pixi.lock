@@ -22,6 +22,10 @@ platforms:
   - __unix=0
   - __osx=13.0
   - __archspec=0=m1
+- name: win-64
+  virtual-packages:
+  - __win=10.0
+  - __archspec=0=x86_64
 environments:
   default:
     channels:
@@ -35,6 +39,8 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-64/pandoc-3.14-h694c41f_1.conda
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/pandoc-3.14-hce30654_1.conda
+      win-64:
+      - conda: https://conda.anaconda.org/conda-forge/win-64/pandoc-3.15-h57928b3_0.conda
   pandoc-min:
     channels:
     - url: https://conda.anaconda.org/conda-forge/
@@ -82,3 +88,11 @@ packages:
   run_exports: {}
   size: 28488390
   timestamp: 1794829899536
+- conda: https://conda.anaconda.org/conda-forge/win-64/pandoc-3.15-h57928b3_0.conda
+  sha256: 37eea1533a36d28498909cbd714a10c4b1a182a787c30bd6217417cf47d8f323
+  md5: c04b838e9d8327610d4f0cd4d26d96f5
+  license: GPL-2.0-or-later
+  license_family: GPL
+  run_exports: {}
+  size: 29526432
+  timestamp: 1797514324108

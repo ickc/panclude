@@ -1,0 +1,44 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "Names"
+      , Space
+      , Str "beyond"
+      , Space
+      , Str "ASCII,"
+      , Space
+      , Str "of"
+      , Space
+      , Str "a"
+      , Space
+      , Str "file"
+      , Space
+      , Str "and"
+      , Space
+      , Str "of"
+      , Space
+      , Str "a"
+      , Space
+      , Str "folder,"
+      , Space
+      , Str "and"
+      , Space
+      , Str "a"
+      , Space
+      , Str "nested"
+      , Space
+      , Str "include"
+      , Space
+      , Str "from"
+      , SoftBreak
+      , Str "there."
+      ]
+  , CodeBlock ( "" , [] , [] ) "one"
+  , Div
+      ( "" , [] , [] )
+      [ Para [ Str "A" , Space , Str "part." ]
+      , CodeBlock ( "" , [] , [] ) "one"
+      ]
+  , CodeBlock
+      ( "" , [] , [ ( "include" , "dossier \233/\241.txt" ) ] ) ""
+  ]

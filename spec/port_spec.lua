@@ -6,6 +6,8 @@
 -- the writer's layout, which changes between pandoc versions, does not
 -- matter.
 
+local sh = require("sh")
+
 local PORT = "tools/port-include-files.lua"
 local ROOT = "tests/port"
 local cwd = pandoc.system.get_working_directory()
@@ -23,14 +25,7 @@ end
 
 -- Run pandoc in a case's directory; return stdout and stderr.
 local function run(case, args)
-  local err_path = os.tmpname()
-  local p = assert(io.popen("cd " .. ROOT .. "/" .. case .. " && pandoc " .. args ..
-    " 2>" .. err_path, "r"))
-  local out = p:read("a")
-  p:close()
-  local err = read(err_path) or ""
-  os.remove(err_path)
-  return out, err
+  return sh.run(ROOT .. "/" .. case, "pandoc " .. args)
 end
 
 local function has(s, sub)
@@ -59,24 +54,24 @@ describe("the porting filter", function()
     local original, ported = arguments(case)
 
     it("writes each block of " .. case .. " as divs, one a file", function()
-      local got = run(case, original .. " -s -L " .. PORT_PATH .. " -t native")
+      local got = run(case, original .. " -s -L " .. sh.quote(PORT_PATH) .. " -t native")
       local want = run(case, ported .. " -s -t native")
       assert.are.equal(want, got)
     end)
 
     it("gives, through panclude, what include-files gave for " .. case, function()
-      local got = run(case, ported .. " -s -L " .. FILTER .. " -L " .. UNWRAP .. " -t native")
-      local want = run(case, "include-files.native -f native -s -L " .. UNWRAP .. " -t native")
+      local got = run(case, ported .. " -s -L " .. sh.quote(FILTER) .. " -L " .. sh.quote(UNWRAP) .. " -t native")
+      local want = run(case, "include-files.native -f native -s -L " .. sh.quote(UNWRAP) .. " -t native")
       assert.are.equal(want, got)
     end)
   end
 
   it("lists each block ported on stderr, and what it could not write", function()
-    local _, err = run("basic", "doc.md -L " .. PORT_PATH .. " -o /dev/null")
+    local _, err = run("basic", "doc.md -L " .. sh.quote(PORT_PATH) .. " -t native")
     has(err, '[port-include-files] ported a block of 2 file(s): ' ..
       '::: {include="chapters/a.md"} ::: ::: {include="chapters/b.md"} :::')
     has(err, '[port-include-files] ported a block of 0 file(s)')
-    _, err = run("auto", "doc.md -L " .. PORT_PATH .. " -o /dev/null")
+    _, err = run("auto", "doc.md -L " .. sh.quote(PORT_PATH) .. " -t native")
     has(err, 'shift-heading-level-by="abc" is no whole number: no shift written')
   end)
 end)
