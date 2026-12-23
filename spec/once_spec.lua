@@ -28,6 +28,14 @@ io.open = function(name, ...)
   opened[name] = (opened[name] or 0) + 1
   return open(name, ...)
 end
+-- (what the filter reads with on Windows)
+local read_file = pandoc.system.read_file
+if read_file then
+  pandoc.system.read_file = function(name)
+    opened[name] = (opened[name] or 0) + 1
+    return read_file(name)
+  end
+end
 local filters = dofile(%q)
 filters[#filters + 1] = {
   Pandoc = function()

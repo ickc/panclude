@@ -160,17 +160,35 @@ local function locate(include, ctx)
   return { open = open, key = key }
 end
 
--- A file's text: UTF-8 checked, a byte order mark dropped, line endings
--- as '\n'. Returns nil and the reason when it cannot. Errors from the
--- system are not passed on: the reason is one of a few fixed phrases.
-local function read_file(open)
+-- On Windows Lua's io takes a file's name in the system's code page, so a
+-- name beyond ASCII is not found: pandoc's own reading takes it as it is
+-- (a pandoc too old to have it: such names are not found there).
+local system_read = WINDOWS and pandoc.system.read_file
+
+-- A file's bytes; or nil and the reason.
+local function read_bytes(open)
+  if system_read then
+    local ok, bytes = pcall(system_read, open)
+    if ok then return bytes end
+    local missing = tostring(bytes):find('does not exist', 1, true)
+    return nil, missing and 'not found' or 'cannot be read'
+  end
   local f, _, code = io.open(open, 'rb')
   if not f then
     return nil, code == 2 and 'not found' or 'cannot be read'
   end
-  local text = f:read('a')
+  local bytes = f:read('a')
   f:close()
-  if not text then return nil, 'cannot be read' end
+  if not bytes then return nil, 'cannot be read' end
+  return bytes
+end
+
+-- A file's text: UTF-8 checked, a byte order mark dropped, line endings
+-- as '\n'. Returns nil and the reason when it cannot. Errors from the
+-- system are not passed on: the reason is one of a few fixed phrases.
+local function read_file(open)
+  local text, reason = read_bytes(open)
+  if not text then return nil, reason end
   if not utf8.len(text) then return nil, 'not UTF-8' end
   text = text:gsub('^\239\187\191', '')
   text = text:gsub('\r\n?', '\n')
