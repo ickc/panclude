@@ -1,5 +1,7 @@
 //! A file's bytes as text (SPEC.md, sections 1 and 3).
 
+use std::ops::Range;
+
 use encoding_rs::{Encoding, UTF_16BE, UTF_16LE};
 
 /// The text, a byte order mark dropped and line endings as `\n`, or the
@@ -47,8 +49,36 @@ fn decode(bytes: &[u8], name: &str) -> Option<String> {
     Some(text.into_owned())
 }
 
+/// A file's text, and where its lines are, found once: many elements may each
+/// take a few lines of one large file.
+pub struct Text {
+    pub text: String,
+    lines: std::sync::OnceLock<Vec<Range<usize>>>,
+}
+
+impl Text {
+    pub fn new(text: String) -> Text {
+        Text {
+            text,
+            lines: Default::default(),
+        }
+    }
+
+    pub fn lines(&self) -> &[Range<usize>] {
+        self.lines.get_or_init(|| {
+            let mut end = 0;
+            let of = |line: &str| {
+                let start = end;
+                end += line.len() + 1;
+                start..start + line.len()
+            };
+            lines(&self.text).into_iter().map(of).collect()
+        })
+    }
+}
+
 /// The lines of a text whose final newline, if any, ends the last line.
-pub fn lines(text: &str) -> Vec<&str> {
+fn lines(text: &str) -> Vec<&str> {
     match text {
         "" => vec![],
         text => text

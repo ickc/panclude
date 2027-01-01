@@ -169,6 +169,10 @@ conversion, and parses it once for each format it is read as: twenty
 figures from one notebook cost one reading of the notebook. Nothing is
 kept from one document to the next.
 
+Including the same files again and again is bounded, at an amount no
+ordinary document reaches (20 MB of them), so that a few crafted lines can't
+use up a computer's memory.
+
 ### Content of the element's own
 
 panclude appends: what the element holds stays, before the included
