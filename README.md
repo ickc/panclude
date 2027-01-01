@@ -310,6 +310,7 @@ dependency; [pixi](https://pixi.sh) provides it:
 pixi run test                      # every spec, with the latest pandoc
 pixi run -e pandoc-min test        # with the oldest supported, pandoc 3.2
 pixi run gen-cases NAME            # rewrite what a case expects; review with git diff
+pixi run test-rust                 # the Rust library (needs cargo)
 ```
 
 [SPEC.md](SPEC.md), section 7, describes the cases' files, for a runner
@@ -343,7 +344,7 @@ specification's: the attributes, the reasons in the warnings, the name
 - Including is one step, done first. A filter that needs a file's content
   does not have to read files itself.
 
-## Two forms of the same behaviour
+## Three forms of the same behaviour
 
 - `panclude.lua`, a Lua filter for stock pandoc, run before any other
   filter: `pandoc -L panclude.lua ...`. It reads whatever pandoc's Lua can
@@ -356,7 +357,12 @@ specification's: the attributes, the reasons in the warnings, the name
   or for untrusted options unless given. So a filter run after it needs
   no access to files at all.
 
-One specification and one set of cases hold for both.
+- A Rust library, in [rust/](rust/), for a program that shows a document
+  without pandoc, such as an editor's live preview. The program reads the
+  formats, and says which directories the library may read inside.
+  [SPEC.md](SPEC.md), section 8, says where it differs.
+
+One specification and one set of cases hold for all three.
 
 ## Prior art
 

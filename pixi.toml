@@ -15,6 +15,7 @@ pandoc = ">=3.2,<4"
 test = { cmd = "pandoc lua spec/run.lua", description = "Run all specs" }
 test-cases = { cmd = "pandoc lua spec/run.lua spec/cases_spec.lua", description = "Run the conformance cases in tests/cases" }
 test-port = { cmd = "pandoc lua spec/run.lua spec/port_spec.lua", description = "Test the porting filter for include-files' blocks" }
+test-rust = { cmd = "cargo test --locked --manifest-path rust/Cargo.toml", description = "Test the Rust library, with tests/cases; cargo is yours" }
 gen-cases = { cmd = "pandoc lua spec/gen_cases.lua", description = "Rewrite what the cases expect from what the filter does: pixi run gen-cases [NAME...]; review with git diff" }
 
 # The oldest pandoc supported: 3.2, the first with pandoc.log, through

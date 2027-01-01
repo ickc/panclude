@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- A Rust library, `rust/`, that does the same in a program without pandoc.
+  It passes the same cases; the specification's section 8 says where it
+  differs.
 - `encoding="NAME"` on an element: the file is in that encoding, any that the
   system knows, rather than UTF-8. (An `encoding` attribute beside `include`
   was kept on the element; it is now read and removed.)

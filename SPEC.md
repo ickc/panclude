@@ -1,13 +1,13 @@
 # panclude: specification, version 0.1
 
-One behaviour, two implementations: `panclude.lua`, a Lua filter for stock
-pandoc, run first; and a step built into libpandoc, named in the filter
-list. The attribute is `include`; the file's content goes after the
+One behaviour, in `panclude.lua`, a Lua filter for stock pandoc, run first;
+in a step built into libpandoc, named in the filter list; and in `rust/`, a
+library for a host without pandoc (section 8). The attribute is `include`; the file's content goes after the
 element's own; raw content is `raw=FORMAT` beside it; an image alone in
 its paragraph gets a div around the paragraph, which includes the file. A
 file is read once in a conversion.
 
-This is what both implementations do, and what documents can rely on:
+This is what the implementations do, and what documents can rely on:
 the attributes' names and meaning, the reasons of failures (section 3) and
 the step's name and entry in a filter list (section 4). The version is the
 Lua filter's, first two numbers; the changelog says what a new one breaks.
@@ -427,7 +427,9 @@ runs every case against `pandoc -L panclude.lua` (`spec/cases_spec.lua`),
 another, libpandoc's (`test/panclude.mjs` there), against libpandoc's
 `pandoc_main` with the built-in, natively and in libpandoc.wasm; the
 cases about roots, symbolic links, `untrusted` and pandoc's sandbox are
-the built-in's alone. A case is plain files, in the case's directory,
+the built-in's alone. The Rust library's tests (`rust/tests/cases.rs`) run
+them too, the built-in's among them, but for media, a document at a URL and
+pandoc's exit status. A case is plain files, in the case's directory,
 which is the working directory pandoc runs in:
 
 | file | |
@@ -446,3 +448,24 @@ which is the working directory pandoc runs in:
 `pixi run gen-cases NAME` writes `expected.native`, `warnings` and
 `status` from what the filter does, for review before they are
 committed.
+
+## 8. In a host without pandoc
+
+The Rust library (`rust/`) does the includes of a document that its host has
+read, such as a note in an editor's live preview. It does what sections 1 to
+3 say, the paths as the built-in does, with these differences:
+
+- **Roots** are always given by the host. There is no default.
+- **Formats** are those its host reads. Another is the failure
+  `pandoc cannot read it as "FORMAT"`, which a host may say in words of its
+  own. Only format names and file extensions decide it, never the content.
+- **Encodings** are the
+  [web's](https://encoding.spec.whatwg.org/#names-and-labels), and Windows's
+  `cp932`, `cp936`, `cp949` and `cp950`, not the system's: another name is
+  the failure `cannot be decoded as "NAME"`. So a name that only one system
+  knows works in pandoc on that system and not here.
+- **Media** in a file are named by the host, which keeps them.
+- **Once** is until the host says otherwise, not until the conversion ends:
+  a document done again at each key reads no file again.
+- **A limit**, if the host sets one, on the bytes included in all: past it,
+  `too much is included`.
