@@ -468,4 +468,4 @@ read, such as a note in an editor's live preview. It does what sections 1 to
 - **Once** is until the host says otherwise, not until the conversion ends:
   a document done again at each key reads no file again.
 - **A limit**, if the host sets one, on the bytes included in all: past it,
-  `more than N bytes are included`.
+  `too much is included`.

@@ -15,7 +15,7 @@ mod text;
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use panir::{Attr, Block, CodeBlock, Div, Image, Inline, Pandoc, RawBlock, VisitMut};
 
@@ -117,21 +117,22 @@ pub struct Includer {
     pub tab_stop: usize,
     /// Whether the document is not trusted: it then names no `encoding`.
     pub untrusted: bool,
-    /// How many bytes one pass over a document may include in all: files
-    /// that include others twice double at each level.
-    pub most: usize,
+    /// How many bytes may still be included, for a host with a limit to set
+    /// again before each pass over a document: files that include others
+    /// twice double at each level.
+    pub left: usize,
     files: HashMap<PathBuf, Entry>,
 }
 
 type Encoding = Option<String>;
-type Kept<T> = Result<Rc<T>, String>;
+type Kept<T> = Result<Arc<T>, String>;
 
 /// A file read: its bytes, its texts by encoding, and its documents by
 /// encoding and format (`None`: the host cannot read it so); or why not.
 struct Entry {
     bytes: Kept<Vec<u8>>,
     texts: HashMap<Encoding, Kept<String>>,
-    documents: HashMap<(Encoding, String), Option<Rc<Document>>>,
+    documents: HashMap<(Encoding, String), Option<Arc<Document>>>,
 }
 
 /// Where the elements of one file are.
@@ -145,7 +146,7 @@ struct Context {
     chain: Vec<PathBuf>,
     /// What goes in front of its relative paths.
     prefix: String,
-    document: Option<Rc<Document>>,
+    document: Option<Arc<Document>>,
 }
 
 /// A file that an element names.
@@ -175,7 +176,7 @@ impl Includer {
             format: format.into(),
             tab_stop: 4,
             untrusted: false,
-            most: usize::MAX,
+            left: usize::MAX,
             files: HashMap::new(),
         })
     }
@@ -234,7 +235,6 @@ impl Includer {
             document: None,
         };
         let mut pass = Pass {
-            left: self.most,
             includer: self,
             host,
             warnings: Vec::new(),
@@ -284,8 +284,6 @@ struct Pass<'a> {
     includer: &'a mut Includer,
     host: &'a mut dyn Host,
     warnings: Vec<Warning>,
-    /// How many bytes it may still include.
-    left: usize,
 }
 
 /// The walk of one file's elements, top down, so that what is included,
@@ -349,7 +347,7 @@ impl VisitMut for Walk<'_, '_> {
         match inline {
             _ if prefix.is_empty() => {}
             Inline::Image(image) => {
-                let held = |d: &Rc<Document>| d.media.contains(&*image.target.url);
+                let held = |d: &Arc<Document>| d.media.contains(&*image.target.url);
                 if !self.context.document.as_ref().is_some_and(held) {
                     image.target.url = paths::rebase(&image.target.url, prefix).into();
                 }
@@ -485,7 +483,7 @@ impl Walk<'_, '_> {
         Ok(blocks)
     }
 
-    fn read_document(&mut self, attr: &Attr) -> Result<(Located, i64, Rc<Document>), String> {
+    fn read_document(&mut self, attr: &Attr) -> Result<(Located, i64, Arc<Document>), String> {
         let shift = match attr.get("shift-heading-level-by") {
             None => 0,
             Some(v) => whole(v)
@@ -574,9 +572,8 @@ impl Walk<'_, '_> {
 
 impl Pass<'_> {
     fn spend(&mut self, bytes: usize) -> Result<(), String> {
-        let most = self.includer.most;
-        let left = self.left.checked_sub(bytes);
-        self.left = left.ok_or_else(|| format!("more than {most} bytes are included"))?;
+        let left = self.includer.left.checked_sub(bytes);
+        self.includer.left = left.ok_or("too much is included")?;
         Ok(())
     }
 
@@ -586,7 +583,7 @@ impl Pass<'_> {
         let files = &mut self.includer.files;
         files.entry(file.real.clone()).or_insert_with(|| Entry {
             bytes: match host.read(&file.real) {
-                Ok(bytes) => Ok(Rc::new(bytes)),
+                Ok(bytes) => Ok(Arc::new(bytes)),
                 Err(e) if e.kind() == io::ErrorKind::NotFound => Err("not found".into()),
                 Err(_) => Err("cannot be read".into()),
             },
@@ -599,7 +596,7 @@ impl Pass<'_> {
         let entry = self.entry(file);
         let bytes = entry.bytes.clone()?;
         let text = entry.texts.entry(encoding.clone());
-        text.or_insert_with(|| text::text_of(&bytes, encoding.as_deref()).map(Rc::new))
+        text.or_insert_with(|| text::text_of(&bytes, encoding.as_deref()).map(Arc::new))
             .clone()
     }
 
@@ -609,7 +606,7 @@ impl Pass<'_> {
         encoding: Encoding,
         format: &str,
         text: &str,
-    ) -> Option<Rc<Document>> {
+    ) -> Option<Arc<Document>> {
         let key = (encoding, format.to_string());
         if let Some(kept) = self.entry(file).documents.get(&key) {
             return kept.clone();
@@ -622,7 +619,7 @@ impl Pass<'_> {
             true => self.host.document(text, format),
             false => self.host.document(&text::expand_tabs(text, stop), format),
         };
-        let document = document.map(Rc::new);
+        let document = document.map(Arc::new);
         self.entry(file).documents.insert(key, document.clone());
         document
     }

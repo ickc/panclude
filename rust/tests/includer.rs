@@ -93,17 +93,13 @@ fn files_that_double_are_stopped() {
         .collect();
     let dir = library(&files);
     let mut includer = Includer::new(&[dir.path()], "markdown").unwrap();
-    includer.most = 10_000;
+    includer.left = 10_000;
     let mut blocks = vec![div("0.md")];
     let main = Main::file(dir.path(), "note.md");
     let warnings = includer
         .blocks(&mut Lines::default(), &main, &mut blocks)
         .unwrap();
-    assert!(
-        warnings
-            .iter()
-            .any(|w| w.reason == "more than 10000 bytes are included")
-    );
+    assert!(warnings.iter().any(|w| w.reason == "too much is included"));
     // (each that is refused is said, and no more is read after it)
     assert!(warnings.len() < 10_000, "{}", warnings.len());
 }
