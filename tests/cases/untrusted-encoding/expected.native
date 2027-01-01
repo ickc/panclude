@@ -1,0 +1,43 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ Para
+      [ Str "An"
+      , Space
+      , Str "untrusted"
+      , Space
+      , Str "document"
+      , Space
+      , Str "does"
+      , Space
+      , Str "not"
+      , Space
+      , Str "choose"
+      , Space
+      , Str "how"
+      , Space
+      , Str "a"
+      , Space
+      , Str "file"
+      , Space
+      , Str "is"
+      , Space
+      , Str "decoded."
+      ]
+  , CodeBlock
+      ( ""
+      , []
+      , [ ( "include" , "shared/gbk.txt" )
+        , ( "encoding" , "GBK" )
+        ]
+      )
+      ""
+  , Div
+      ( ""
+      , []
+      , [ ( "include" , "shared/a.txt" )
+        , ( "encoding" , "UTF-8" )
+        ]
+      )
+      []
+  , CodeBlock ( "" , [] , [] ) "a"
+  ]

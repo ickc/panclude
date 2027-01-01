@@ -1,0 +1,2 @@
+panclude: cannot include "shared/gbk.txt" in standard input: encoding is not for an untrusted document
+panclude: cannot include "shared/a.txt" in standard input: encoding is not for an untrusted document

@@ -1,0 +1,71 @@
+Pandoc
+  Meta { unMeta = fromList [] }
+  [ CodeBlock ( "" , [] , [ ( "include" , "gbk.csv" ) ] ) ""
+  , CodeBlock
+      ( ""
+      , []
+      , [ ( "include" , "bad.txt" ) , ( "encoding" , "GBK" ) ]
+      )
+      ""
+  , CodeBlock
+      ( ""
+      , []
+      , [ ( "include" , "gbk.csv" )
+        , ( "encoding" , "no-such-encoding" )
+        ]
+      )
+      ""
+  , CodeBlock
+      ( ""
+      , []
+      , [ ( "include" , "bad.txt" )
+        , ( "encoding" , "GBK//IGNORE" )
+        ]
+      )
+      ""
+  , CodeBlock
+      ( ""
+      , []
+      , [ ( "include" , "gbk.csv" ) , ( "encoding" , "" ) ]
+      )
+      ""
+  , CodeBlock
+      ( ""
+      , []
+      , [ ( "include" , "gbk.csv" ) , ( "encoding" , "-l" ) ]
+      )
+      ""
+  , Div
+      ( ""
+      , []
+      , [ ( "include" , "bad.txt" ) , ( "encoding" , "UTF-8" ) ]
+      )
+      [ Para [ Str "Its" , Space , Str "own." ] ]
+  , Div
+      ( ""
+      , []
+      , [ ( "include" , "gbk.csv" ) , ( "encoding" , "a b" ) ]
+      )
+      []
+  , Figure
+      ( "" , [] , [] )
+      (Caption Nothing [ Plain [ Str "x" ] ])
+      [ Plain
+          [ Image
+              ( ""
+              , []
+              , [ ( "include" , "bad.txt" ) , ( "encoding" , "GBK" ) ]
+              )
+              [ Str "x" ]
+              ( "y" , "" )
+          ]
+      ]
+  , CodeBlock
+      ( ""
+      , []
+      , [ ( "include" , "missing.csv" )
+        , ( "encoding" , "no-such-encoding" )
+        ]
+      )
+      ""
+  ]
