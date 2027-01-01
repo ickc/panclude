@@ -20,7 +20,7 @@
 Its own.
 :::
 
-::: {include="gbk.csv" encoding="GBK"}
+::: {include="table.csv" encoding="GBK"}
 :::
 
 ![A caption](#x){include="euckr.md" encoding="EUC-KR"}
