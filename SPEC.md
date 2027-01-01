@@ -278,6 +278,23 @@ depth and cycles) are those of the element. Nothing is kept from one
 conversion to the next. The Lua filter tells two files apart by their
 paths, as for cycles; the built-in resolves links.
 
+### A file included again
+
+Files that each include the next twice double at each level, so without a
+bound a few lines ask for any amount of memory and time. The first include
+of a file in a conversion is never bounded. The further ones, of all files
+together, may add 20,000,000 bytes: an include that would go past that is a
+failure, and a smaller one after it may still be done. An include counts for
+
+- the size of the file's tree as pandoc's JSON, for a file read as a
+  document: without the images in a notebook, which are in the media bag,
+  and without its nested includes, which count themselves;
+- the lines selected, in UTF-8, with their line endings and before `dedent`,
+  for a code block;
+- 2,000 bytes at least.
+
+Implementations may count the JSON's few bytes around the blocks differently.
+
 ## 2. Paths, and what may be read
 
 - A relative `PATH` starts at the directory of the file that holds the
@@ -330,8 +347,8 @@ A file missing, unreadable or outside the roots, an attribute's number
 that is not one (section 1), an empty `raw`, a range that selects
 nothing, text that is not UTF-8 (or not in its `encoding`), a name that is
 none of an encoding, a format pandoc does not know, a
-document that does not parse, a cycle, the depth limit, a URL, an empty
-path, a main document read from a URL:
+document that does not parse, a cycle, the depth limit, too much included
+again, a URL, an empty path, a main document read from a URL:
 
 - **the element is left exactly as it was**, attributes and content,
   nothing appended (but for the rewriting of its path when it is inside
@@ -372,13 +389,15 @@ directory), and `REASON` one of:
 | an unknown format, an extension the format does not have, a document that does not parse | `pandoc cannot read it as "FORMAT"` |
 | a cycle | `a cycle: the file is already being included` |
 | the depth limit | `more than 32 nested includes` |
+| too much of files included before (section 1) | `too much is included again` |
 | a URL | `a URL is not a path` |
 | an empty path | `the path is empty` |
 | the main document read from a URL | `the document is a URL, so no file is included` |
 
 When an element has more than one fault, the first of these checks
 gives the reason: the element's attributes, the path, the depth, the
-roots (the built-in), a cycle, the file, its range, its format.
+roots (the built-in), a cycle, the file, its range, its format, how much
+is included again.
 
 The Lua filter warns with `pandoc.log.warn`, which pandoc 3.2 added; it
 needs pandoc 3.2 or later. Its warnings are `ScriptingWarning`s in
@@ -467,5 +486,5 @@ read, such as a note in an editor's live preview. It does what sections 1 to
 - **Media** in a file are named by the host, which keeps them.
 - **Once** is until the host says otherwise, not until the conversion ends:
   a document done again at each key reads no file again.
-- **A limit**, if the host sets one, on the bytes included in all: past it,
-  `too much is included`.
+- **A limit**, if the host sets one, on the text included in all, and one on
+  its trees as JSON, first includes too: past either, `too much is included`.

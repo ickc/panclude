@@ -5,6 +5,8 @@
 - A Rust library, `rust/`, that does the same in a program without pandoc.
   It passes the same cases; the specification's section 8 says where it
   differs.
+- What files included before may add to a conversion is bounded: 20 MB in
+  all. Files that each included the next twice took any amount of memory.
 - `encoding="NAME"` on an element: the file is in that encoding, any that the
   system knows, rather than UTF-8. (An `encoding` attribute beside `include`
   was kept on the element; it is now read and removed.)

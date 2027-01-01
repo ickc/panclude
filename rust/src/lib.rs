@@ -19,6 +19,8 @@ use std::sync::Arc;
 
 use panir::{Attr, Block, CodeBlock, Div, Image, Inline, Pandoc, RawBlock, VisitMut};
 
+use text::Text;
+
 /// Nested includes deeper than this fail.
 const MAX_DEPTH: usize = 32;
 /// The attributes that a div's include reads, and consumes.
@@ -55,6 +57,12 @@ pub struct Document {
     /// no paths, so they stay as they are.
     pub media: HashSet<String>,
 }
+
+/// How many bytes files included before may add in all, and what each such
+/// include counts for at least (SPEC.md, "A file included again"): files
+/// that include others twice double at each level.
+const MAX_AGAIN: usize = 20_000_000;
+const LEAST_AGAIN: usize = 2_000;
 
 /// The document whose includes are done.
 #[derive(Clone, Debug)]
@@ -117,22 +125,35 @@ pub struct Includer {
     pub tab_stop: usize,
     /// Whether the document is not trusted: it then names no `encoding`.
     pub untrusted: bool,
-    /// How many bytes may still be included, for a host with a limit to set
-    /// again before each pass over a document: files that include others
-    /// twice double at each level.
+    /// How many bytes of text may still be included, for a host with a limit
+    /// of its own to set at each [`Includer::begin`].
     pub left: usize,
+    /// The same of the trees made of them, as pandoc's JSON: a reader can
+    /// make much of little (a table's short rows).
+    pub tree_left: usize,
     files: HashMap<PathBuf, Entry>,
+    counted: Counted,
+}
+
+/// What was included since [`Includer::begin`].
+#[derive(Default)]
+struct Counted {
+    again: usize,
+    files: HashSet<PathBuf>,
 }
 
 type Encoding = Option<String>;
 type Kept<T> = Result<Arc<T>, String>;
 
+/// A document, and how many bytes its tree is ([`json_size`]).
+type Parsed = (Arc<Document>, usize);
+
 /// A file read: its bytes, its texts by encoding, and its documents by
 /// encoding and format (`None`: the host cannot read it so); or why not.
 struct Entry {
     bytes: Kept<Vec<u8>>,
-    texts: HashMap<Encoding, Kept<String>>,
-    documents: HashMap<(Encoding, String), Option<Arc<Document>>>,
+    texts: HashMap<Encoding, Kept<Text>>,
+    documents: HashMap<(Encoding, String), Option<Parsed>>,
 }
 
 /// Where the elements of one file are.
@@ -177,13 +198,21 @@ impl Includer {
             tab_stop: 4,
             untrusted: false,
             left: usize::MAX,
+            tree_left: usize::MAX,
             files: HashMap::new(),
+            counted: Counted::default(),
         })
     }
 
     /// Forgets what was read: the next pass reads the files again.
     pub fn refresh(&mut self) {
         self.files.clear();
+    }
+
+    /// Starts a document: what was included so far counts no more. What was
+    /// read is kept.
+    pub fn begin(&mut self) {
+        self.counted = Counted::default();
     }
 
     /// The files read since the last [`Includer::refresh`], or looked for,
@@ -199,10 +228,12 @@ impl Includer {
         main: &Main,
         doc: &mut Pandoc,
     ) -> io::Result<Vec<Warning>> {
+        self.begin();
         self.pass(host, main, |walk| walk.visit_pandoc(doc))
     }
 
-    /// Does the includes of some of a document's blocks.
+    /// Does the includes of some of a document's blocks: [`Includer::begin`]
+    /// comes before the first of them.
     pub fn blocks(
         &mut self,
         host: &mut dyn Host,
@@ -414,7 +445,7 @@ impl Walk<'_, '_> {
         let file = self.locate(attr.get("include").unwrap_or_default())?;
         let text = self.pass.text(&file, &encoding)?;
 
-        let lines = text::lines(&text);
+        let lines = text.lines();
         let first = start.unwrap_or(1);
         let last = end.unwrap_or(lines.len()).min(lines.len());
         if (start.is_some() || end.is_some()) && first > last {
@@ -422,14 +453,19 @@ impl Walk<'_, '_> {
             return Err(format!("the range selects none of the file's {n} lines"));
         }
         let selected = lines.get(first - 1..last).unwrap_or_default();
+        let bytes = match selected {
+            [] => 0,
+            [first, ..] => selected[selected.len() - 1].end + 1 - first.start,
+        };
+        self.pass.count(&file, bytes, 0)?;
         let selected = selected.iter().map(|line| {
+            let line = &text.text[line.clone()];
             let spaces = line.len() - line.trim_start_matches(' ').len();
             &line[spaces.min(dedent)..]
         });
         let own = (!code.text.is_empty()).then_some(&*code.text);
         let text = own.into_iter().chain(selected).collect::<Vec<_>>();
         let text = text.join("\n");
-        self.pass.spend(text.len())?;
 
         if let Some(format) = attr.get("raw") {
             let raw = RawBlock {
@@ -496,17 +532,17 @@ impl Walk<'_, '_> {
             return Err("a cycle: the file is already being included".into());
         }
         let text = self.pass.text(&file, &encoding)?;
-        self.pass.spend(text.len())?;
         let format = match attr.get("format") {
             Some(format) => format.to_string(),
             None => {
                 format_of(include).map_or_else(|| self.pass.includer.format.clone(), str::to_string)
             }
         };
-        match self.pass.document(&file, encoding, &format, &text) {
-            Some(document) => Ok((file, shift, document)),
-            None => Err(format!("pandoc cannot read it as \"{format}\"")),
-        }
+        let (document, size) = (self.pass)
+            .document(&file, encoding, &format, &text.text)
+            .ok_or_else(|| format!("pandoc cannot read it as \"{format}\""))?;
+        self.pass.count(&file, text.text.len(), size)?;
+        Ok((file, shift, document))
     }
 
     fn encoding(&self, attr: &Attr) -> Result<Encoding, String> {
@@ -571,9 +607,25 @@ impl Walk<'_, '_> {
 }
 
 impl Pass<'_> {
-    fn spend(&mut self, bytes: usize) -> Result<(), String> {
+    /// Counts an include of these bytes of text, and the tree made of them
+    /// (0: none), or says why it is too much.
+    fn count(&mut self, file: &Located, bytes: usize, tree: usize) -> Result<(), String> {
         let left = self.includer.left.checked_sub(bytes);
-        self.includer.left = left.ok_or("too much is included")?;
+        let tree_left = self.includer.tree_left.checked_sub(tree);
+        let (left, tree_left) = left.zip(tree_left).ok_or("too much is included")?;
+        let counted = &mut self.includer.counted;
+        if counted.files.contains(&file.real) {
+            let size = if tree > 0 { tree } else { bytes };
+            let again = counted.again.saturating_add(size.max(LEAST_AGAIN));
+            if again > MAX_AGAIN {
+                return Err("too much is included again".into());
+            }
+            counted.again = again;
+        } else {
+            counted.files.insert(file.real.clone());
+        }
+        self.includer.left = left;
+        self.includer.tree_left = tree_left;
         Ok(())
     }
 
@@ -592,12 +644,15 @@ impl Pass<'_> {
         })
     }
 
-    fn text(&mut self, file: &Located, encoding: &Encoding) -> Kept<String> {
+    fn text(&mut self, file: &Located, encoding: &Encoding) -> Kept<Text> {
         let entry = self.entry(file);
         let bytes = entry.bytes.clone()?;
         let text = entry.texts.entry(encoding.clone());
-        text.or_insert_with(|| text::text_of(&bytes, encoding.as_deref()).map(Arc::new))
-            .clone()
+        text.or_insert_with(|| {
+            let text = text::text_of(&bytes, encoding.as_deref())?;
+            Ok(Arc::new(Text::new(text)))
+        })
+        .clone()
     }
 
     fn document(
@@ -606,7 +661,7 @@ impl Pass<'_> {
         encoding: Encoding,
         format: &str,
         text: &str,
-    ) -> Option<Arc<Document>> {
+    ) -> Option<Parsed> {
         let key = (encoding, format.to_string());
         if let Some(kept) = self.entry(file).documents.get(&key) {
             return kept.clone();
@@ -619,10 +674,34 @@ impl Pass<'_> {
             true => self.host.document(text, format),
             false => self.host.document(&text::expand_tabs(text, stop), format),
         };
-        let document = document.map(Arc::new);
+        let document = document.map(|mut d| {
+            let size = json_size(&mut d.blocks);
+            (Arc::new(d), size)
+        });
         self.entry(file).documents.insert(key, document.clone());
         document
     }
+}
+
+/// How many bytes a document of these blocks is as pandoc's JSON.
+fn json_size(blocks: &mut Vec<Block>) -> usize {
+    struct Size(usize);
+    impl io::Write for Size {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            self.0 += bytes.len();
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut size = Size(0);
+    let mut doc = Pandoc::default();
+    std::mem::swap(blocks, &mut doc.blocks);
+    // (nothing fails to be counted)
+    _ = panir::to_writer(&mut size, &doc);
+    std::mem::swap(blocks, &mut doc.blocks);
+    size.0
 }
 
 /// The included document's headings, moved; one above the top is a paragraph.

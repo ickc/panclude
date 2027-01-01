@@ -104,6 +104,95 @@ fn files_that_double_are_stopped() {
     assert!(warnings.len() < 10_000, "{}", warnings.len());
 }
 
+/// What is included again is bounded, whatever the host sets: the blocks
+/// made, and the reasons for what is left.
+fn again(files: &[(&str, &str)], blocks: Vec<Block>) -> (usize, Vec<String>) {
+    let dir = library(files);
+    let mut includer = Includer::new(&[dir.path()], "markdown").unwrap();
+    let main = Main::file(dir.path(), "note.md");
+    let mut doc = panir::Pandoc::default();
+    let mut counts = vec![];
+    for _ in 0..2 {
+        doc.blocks = blocks.clone();
+        let warnings = includer
+            .document(&mut Lines::default(), &main, &mut doc)
+            .unwrap();
+        let mut reasons: Vec<_> = warnings.into_iter().map(|w| w.reason).collect();
+        let included = panir::to_string(&doc).len();
+        reasons.dedup();
+        counts.push((included, reasons));
+    }
+    // (a document done again counts from nothing)
+    assert_eq!(counts[0], counts[1]);
+    counts.remove(0)
+}
+
+#[test]
+fn a_file_included_again_and_again_is_stopped() {
+    let refused = vec!["too much is included again".to_string()];
+    // each includes the next twice: 2^30 of the last
+    let names: Vec<String> = (0..30).map(|n| format!("{n}.md")).collect();
+    let texts: Vec<String> = (1..31).map(|n| format!("@{n}.md\n@{n}.md")).collect();
+    let mut files: Vec<(&str, &str)> = (names.iter().zip(&texts))
+        .map(|(n, t)| (n.as_str(), t.as_str()))
+        .collect();
+    files.push(("30.md", "x"));
+    let (size, reasons) = again(&files, vec![div("0.md")]);
+    assert_eq!(reasons, refused);
+    assert!(size < 10_000_000, "{size}");
+
+    // one file many times, as a document and as text
+    let text = "a b c d e f g h\n".repeat(2_000);
+    let (size, reasons) = again(&[("a.md", &text)], vec![div("a.md"); 1_000]);
+    assert_eq!(reasons, refused);
+    assert!((15_000_000..25_000_000).contains(&size), "{size}");
+    let (size, reasons) = again(&[("a.md", &text)], vec![code("a.md"); 2_000]);
+    assert_eq!(reasons, refused);
+    assert!((15_000_000..25_000_000).contains(&size), "{size}");
+
+    // what documents do: fifty pieces of one large file
+    let large = "a line of a program\n".repeat(200_000);
+    let piece = |n: usize| {
+        let (start, end) = (format!("{}", n * 100 + 1), format!("{}", n * 100 + 50));
+        let attributes = [
+            ("include", "a.py"),
+            ("startLine", &start),
+            ("endLine", &end),
+        ];
+        CodeBlock {
+            attr: Attr::new("", &[], &attributes),
+            text: "".into(),
+        }
+        .into()
+    };
+    let (_, reasons) = again(&[("a.py", &large)], (0..50).map(piece).collect());
+    assert!(reasons.is_empty());
+}
+
+#[test]
+fn a_host_bounds_the_trees() {
+    // (a reader that makes much of little)
+    struct Much;
+    impl Host for Much {
+        fn document(&mut self, _: &str, _: &str) -> Option<Document> {
+            Some(Document {
+                blocks: vec![Block::HorizontalRule; 10_000],
+                ..Default::default()
+            })
+        }
+    }
+    let names: Vec<String> = (0..100).map(|n| format!("{n}.md")).collect();
+    let files: Vec<(&str, &str)> = names.iter().map(|n| (n.as_str(), "x")).collect();
+    let dir = library(&files);
+    let mut includer = Includer::new(&[dir.path()], "markdown").unwrap();
+    includer.tree_left = 1_000_000;
+    let mut blocks: Vec<Block> = names.iter().map(|n| div(n)).collect();
+    let main = Main::file(dir.path(), "note.md");
+    let warnings = includer.blocks(&mut Much, &main, &mut blocks).unwrap();
+    assert!((90..100).contains(&warnings.len()), "{}", warnings.len());
+    assert!(warnings.iter().all(|w| w.reason == "too much is included"));
+}
+
 #[test]
 fn outside_the_library() {
     let dir = library(&[("lib/note.md", ""), ("secret", "s")]);

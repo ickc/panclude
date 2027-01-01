@@ -37,6 +37,14 @@ local path = pandoc.path
 -- Nested includes deeper than this fail.
 local MAX_DEPTH = 32
 
+-- How many bytes files included before may add in all, and what each such
+-- include counts for at least: files that include others twice double at
+-- each level, so a few lines could ask for any amount of memory and time.
+-- A document's bytes are those of its tree as pandoc's JSON: what it takes,
+-- and without the images that a notebook holds.
+local MAX_AGAIN = 20000000
+local LEAST_AGAIN = 2000
+
 -- On Windows a path may use either separator.
 local WINDOWS = path.separator == '\\'
 local SEPARATORS = WINDOWS and '[/\\]' or '/'
@@ -123,16 +131,16 @@ local function main_context()
   local cwd = pandoc.system.get_working_directory()
   if not first or first == '-' then
     return { dir = '.', name = 'standard input', depth = 0, chain = {}, cwd = cwd,
-             prefix = '', media = {}, files = {} }
+             prefix = '', media = {}, files = {}, again = { bytes = 0 } }
   end
   if is_url(first) then
     return { url = true, name = first, depth = 0, chain = {}, cwd = cwd,
-             prefix = '', media = {}, files = {} }
+             prefix = '', media = {}, files = {}, again = { bytes = 0 } }
   end
   local key = lexical(path.is_absolute(first) and first or path.join({ cwd, first }))
   return {
     dir = path.directory(first), name = first, depth = 0,
-    chain = { [key] = true }, cwd = cwd, prefix = '', media = {}, files = {},
+    chain = { [key] = true }, cwd = cwd, prefix = '', media = {}, files = {}, again = { bytes = 0 },
   }
 end
 
@@ -254,6 +262,37 @@ local function read_text(file, encoding, ctx)
   return read[1], read[2]
 end
 
+-- The lines of a file's text, and where each ends in it, found once: many
+-- elements may each take a few lines of one large file.
+local split_lines
+local function read_lines(file, encoding, ctx)
+  local text, reason = read_text(file, encoding, ctx)
+  if not text then return nil, reason end
+  local read = file_entry(file, ctx).texts[encoding or '']
+  if not read.lines then
+    local lines, ends, total = split_lines(text), { [0] = 0 }, 0
+    for i, line in ipairs(lines) do
+      total = total + #line + 1
+      ends[i] = total
+    end
+    read.lines, read.ends = lines, ends
+  end
+  return read.lines, read.ends
+end
+
+-- The reason when a file is included again and its bytes, which `size`
+-- tells, are too many; else they are counted. The first include of a file
+-- counts nothing.
+local function again_fault(file, size, ctx)
+  local entry = file_entry(file, ctx)
+  if entry.included then
+    local total = ctx.again.bytes + math.max(size(), LEAST_AGAIN)
+    if total > MAX_AGAIN then return 'too much is included again' end
+    ctx.again.bytes = total
+  end
+  entry.included = true
+end
+
 -- The reason when an element's encoding is no name of one: which names
 -- there are is the system's, but not the system's suffixes (//IGNORE), nor
 -- an option of the command.
@@ -272,7 +311,7 @@ end
 -- A code block: the file's text
 
 -- The lines of a text whose final newline, if any, ends the last line.
-local function split_lines(text)
+split_lines = function(text)
   local lines = {}
   if text == '' then return lines end
   if text:sub(-1) ~= '\n' then text = text .. '\n' end
@@ -315,18 +354,24 @@ local function include_code(cb, ctx)
   local opts, reason = code_options(attrs)
   local file
   if opts then file, reason = locate(include, ctx) end
-  local text
-  if file then text, reason = read_text(file, attrs.encoding, ctx) end
-  if not text then
-    warn(include, ctx, reason)
+  local lines, ends
+  if file then lines, ends = read_lines(file, attrs.encoding, ctx) end
+  if not lines then
+    warn(include, ctx, reason or ends)
     return nil
   end
 
-  local lines = split_lines(text)
   local first = opts.startLine or 1
   local last = math.min(opts.endLine or #lines, #lines)
   if (opts.startLine or opts.endLine) and first > last then
     warn(include, ctx, ('the range selects none of the file\'s %d lines'):format(#lines))
+    return nil
+  end
+  reason = again_fault(file, function()
+    return ends[last] - ends[math.min(first, last + 1) - 1]
+  end, ctx)
+  if reason then
+    warn(include, ctx, reason)
     return nil
   end
   local selected = {}
@@ -342,6 +387,7 @@ local function include_code(cb, ctx)
   -- Appended to the block's own text: its lines, then the file's. An
   -- empty text has no lines, and neither has an empty file.
   local own = cb.text
+  local text
   if own == '' then
     text = table.concat(selected, '\n')
   elseif #selected == 0 then
@@ -503,6 +549,12 @@ local function include_div(div, ctx)
     if not doc then
       reason = ('pandoc cannot read it as "%s"'):format(
         type(format) == 'table' and format.format or format)
+    else
+      reason = again_fault(file, function()
+        doc.size = doc.size or #pandoc.write(pandoc.Pandoc(doc.blocks), 'json')
+        return doc.size
+      end, ctx)
+      if reason then doc = nil end
     end
   end
   if not doc then
@@ -519,7 +571,7 @@ local function include_div(div, ctx)
     name = WINDOWS and (file.open:gsub('\\', '/')) or file.open,
     depth = ctx.depth + 1, chain = chain, cwd = ctx.cwd,
     prefix = inner_prefix(ctx.prefix, include), media = doc.media,
-    files = ctx.files,
+    files = ctx.files, again = ctx.again,
   }
   -- The file's own content, its includes done and its relative paths
   -- rewritten in the one walk. (The walk makes new blocks: the document
