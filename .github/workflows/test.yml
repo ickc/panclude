@@ -31,3 +31,12 @@ jobs:
           locked: true
       - run: pixi run -e ${{ matrix.environment }} pandoc --version
       - run: pixi run -e ${{ matrix.environment }} test
+      - name: The Rust library
+        if: matrix.environment == 'default'
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+          cargo fmt --check --manifest-path rust/Cargo.toml
+          cargo clippy --all-targets --locked --manifest-path rust/Cargo.toml -- -D warnings
+          pixi run test-rust
