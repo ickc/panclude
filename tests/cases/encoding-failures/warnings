@@ -1,0 +1,10 @@
+panclude: cannot include "gbk.csv" in doc.md: not UTF-8
+panclude: cannot include "bad.txt" in doc.md: cannot be decoded as "GBK"
+panclude: cannot include "gbk.csv" in doc.md: cannot be decoded as "no-such-encoding"
+panclude: cannot include "bad.txt" in doc.md: encoding="GBK//IGNORE" is not the name of an encoding
+panclude: cannot include "gbk.csv" in doc.md: encoding="" is not the name of an encoding
+panclude: cannot include "gbk.csv" in doc.md: encoding="-l" is not the name of an encoding
+panclude: cannot include "bad.txt" in doc.md: cannot be decoded as "UTF-8"
+panclude: cannot include "gbk.csv" in doc.md: encoding="a b" is not the name of an encoding
+panclude: cannot include "bad.txt" in doc.md: cannot be decoded as "GBK"
+panclude: cannot include "missing.csv" in doc.md: not found

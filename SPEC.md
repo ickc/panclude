@@ -43,8 +43,8 @@ caption: Sales by region
 ```
 ````
 
-- The file's text: read as UTF-8 (a byte order mark at its start
-  dropped), line endings as `\n` (CRLF and a lone CR alike), the final
+- The file's text: read as UTF-8, or in the element's `encoding` (below), a
+  byte order mark at its start dropped, line endings as `\n` (CRLF and a lone CR alike), the final
   newline dropped (a code block's text has none). A file's lines are what
   the newlines separate, the final newline ending the last line: an empty
   file has none, a file of one newline has one, empty.
@@ -72,8 +72,8 @@ caption: Sales by region
   (include-code-files replaces the text), and in corners that filter does
   not handle (its text keeps the final newline and any CR; a failure
   there empties the block; it sets `startFrom` over the block's own).
-- Afterwards `include`, the range (both spellings) and `dedent` are
-  removed from the block. With `startLine`, no `startFrom` of its own and
+- Afterwards `include`, the range (both spellings), `dedent` and
+  `encoding` are removed from the block. With `startLine`, no `startFrom` of its own and
   no text of its own, `startFrom` is set to it, as a number (`07` gives
   `7`), so that `.numberLines` shows the source's numbers. (pandoc reads
   `startFrom`, not `start-from`.) With text of its own, the file's first
@@ -110,7 +110,8 @@ classes and other attributes go with it. An empty `raw` is a failure.
 - The file is read as a document and its blocks go after the div's own:
   a div holding blocks keeps them (a leading paragraph, pandoc-amsthm's
   `[note]{.info}`), and one holding none gets the file's alone. The div
-  stays, without `include`, `format` and `shift-heading-level-by`.
+  stays, without `include`, `format`, `shift-heading-level-by` and
+  `encoding`.
 - The div's own blocks are not looked at, but they are the document's:
   an include in them is done as any other, from the file holding the div,
   whether the div's include succeeds or fails, after it (so the warnings
@@ -215,9 +216,9 @@ the file, as a div written so does (above):
 
 - What holds an image cannot hold a document's blocks, so the step makes
   the div: the only element it makes. The div has no identifier and no
-  classes, and its attributes are the three a div's include reads,
-  `include`, `format` and `shift-heading-level-by`, moved to it from the
-  image; everything else stays on the image, its target included. The
+  classes, and its attributes are those a div's include reads,
+  `include`, `format`, `shift-heading-level-by` and `encoding`, moved to it
+  from the image; everything else stays on the image, its target included. The
   step does not read the target: what an image's `#fig-bands` picks from
   the file's content is for the filter that owns it.
 - Where pandoc has made the paragraph a figure's (`implicit_figures`),
@@ -233,12 +234,41 @@ An `include` attribute on any other element (a span, inline code, a
 heading, an image among other inlines, a link, ...) is left alone,
 without a warning.
 
+### `encoding`: a file that is not UTF-8
+
+````markdown
+```{.csv-table include="prices.csv" encoding="GBK"}
+```
+````
+
+On any element that includes, `encoding="NAME"` says what the file is
+written in: its bytes are decoded from that, and what follows (a byte order
+mark, line endings, the format) is as for UTF-8. It is for that file alone:
+what the file includes in turn is UTF-8, or says so itself.
+
+- **Which names there are is the system's**, and so is what it makes of the
+  few characters on which systems differ: this specification lists neither. The
+  common names (`GBK`, `Big5`, `Shift_JIS`, `EUC-KR`, `windows-1252`,
+  `ISO-8859-1`, `UTF-16`) are known on Linux, macOS and Windows. A document
+  to be read anywhere includes UTF-8.
+- A name is letters, digits, `-`, `_`, `.` and `:`, a letter or digit
+  first; anything else is a failure. So a name cannot have iconv's suffixes
+  (`//IGNORE`, `//TRANSLIT`), which drop or replace what cannot be decoded.
+- A name that the system does not know, and bytes that are not in the
+  encoding, are one failure: nothing is guessed or left out.
+- The built-in uses the system's `iconv` function (on Windows,
+  `MultiByteToWideChar`). The Lua filter uses pandoc's own decoder, and where
+  that does not know the name, the `iconv` command, if there is one: under
+  pandoc's own binary for Linux, GBK, Big5 and EUC-KR need it.
+- With libpandoc's `untrusted` options the attribute is a failure: a
+  document that is not trusted does not choose among the system's decoders.
+
 ### A file is read once
 
 Within one conversion a file is read once, however many elements include
 it and whatever they are: every include of it sees the same content, even
 if the file changes meanwhile. A file read as a document is parsed once
-for each format it is read as, so what its reader logs about it comes
+for each format (and encoding) it is read as, so what its reader logs about it comes
 once for each; a file that cannot be read fails the same way for every
 element, each with its own warning (section 3), and one that pandoc
 cannot read as a format brings no media. Each
@@ -298,7 +328,8 @@ paths, as for cycles; the built-in resolves links.
 
 A file missing, unreadable or outside the roots, an attribute's number
 that is not one (section 1), an empty `raw`, a range that selects
-nothing, text that is not UTF-8, a format pandoc does not know, a
+nothing, text that is not UTF-8 (or not in its `encoding`), a name that is
+none of an encoding, a format pandoc does not know, a
 document that does not parse, a cycle, the depth limit, a URL, an empty
 path, a main document read from a URL:
 
@@ -333,8 +364,11 @@ directory), and `REASON` one of:
 | no roots at all (the built-in: pandoc's sandbox, `untrusted`, `"roots": []`) | `there are no roots, so no file is included` |
 | a number that is not one | `startLine="x" is not a whole number from 1` (also `endLine`, `start-line`, `end-line`, as written); `dedent="x" is not a whole number`; `shift-heading-level-by="x" is not a whole number` |
 | an empty `raw` | `raw="" names no format` |
+| an `encoding` that cannot be a name | `encoding="x//y" is not the name of an encoding` |
+| an `encoding` with `untrusted` options (the built-in) | `encoding is not for an untrusted document` |
 | a range that selects nothing | `the range selects none of the file's N lines` |
 | not UTF-8 | `not UTF-8` |
+| not in the `encoding` given, or one that the system does not know | `cannot be decoded as "NAME"` |
 | an unknown format, an extension the format does not have, a document that does not parse | `pandoc cannot read it as "FORMAT"` |
 | a cycle | `a cycle: the file is already being included` |
 | the depth limit | `more than 32 nested includes` |
@@ -371,7 +405,7 @@ for a cycle or the depth limit, one level further).
 The preprocessor shape (text spliced in before parsing); metadata from a
 file (`--metadata-file`); data a filter needs that is not an include (a
 bibliography: `citeproc-files`); binary formats (their files are not
-UTF-8 text, so they fail as such); URLs.
+UTF-8 text, so they fail as such); guessing a file's encoding; URLs.
 
 ## 6. What existing documents need
 

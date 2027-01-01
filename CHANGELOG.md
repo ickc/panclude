@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- `encoding="NAME"` on an element: the file is in that encoding, any that the
+  system knows, rather than UTF-8. (An `encoding` attribute beside `include`
+  was kept on the element; it is now read and removed.)
 - Tested on linux-64, linux-aarch64, osx-64, osx-arm64 and win-64. On
   Windows, messages name included files with `/`, and the porting filter
   writes paths with `/`. A file whose name is beyond ASCII is read on

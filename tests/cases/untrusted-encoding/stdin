@@ -1,0 +1,10 @@
+An untrusted document does not choose how a file is decoded.
+
+```{include="shared/gbk.txt" encoding="GBK"}
+```
+
+::: {include="shared/a.txt" encoding="UTF-8"}
+:::
+
+```{include="shared/a.txt"}
+```

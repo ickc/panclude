@@ -183,13 +183,47 @@ local function read_bytes(open)
   return bytes
 end
 
--- A file's text: UTF-8 checked, a byte order mark dropped, line endings
--- as '\n'. Returns nil and the reason when it cannot. Errors from the
--- system are not passed on: the reason is one of a few fixed phrases.
-local function read_file(open)
-  local text, reason = read_bytes(open)
-  if not text then return nil, reason end
-  if not utf8.len(text) then return nil, 'not UTF-8' end
+-- Windows numbers its encodings, and pandoc there takes those numbers
+-- alone: the common names that are not one.
+local CODE_PAGES = {
+  ['big5'] = 950, ['euc-kr'] = 949, ['gb18030'] = 54936, ['gb2312'] = 936,
+  ['gbk'] = 936, ['koi8-r'] = 20866, ['koi8-u'] = 21866,
+  ['shift_jis'] = 932, ['shift-jis'] = 932, ['sjis'] = 932,
+}
+local function code_page(encoding)
+  local name = encoding:lower()
+  local page = CODE_PAGES[name] or name:match('^windows%-(%d+)$')
+  local part = name:match('^iso%-8859%-(%d%d?)$')
+  if part then page = 28590 + tonumber(part) end
+  return page and 'CP' .. page or encoding
+end
+
+-- Bytes in an encoding of that name, as UTF-8; nil when they are not in
+-- it, or the system does not know the name. pandoc's own decoder knows
+-- the encodings that the system can write too, which for some of them (GBK
+-- in pandoc's own binary for Linux) it cannot: the iconv command, where
+-- there is one, reads those.
+local function decode(bytes, encoding)
+  local ok, text = pcall(pandoc.text.fromencoding, bytes,
+    WINDOWS and code_page(encoding) or encoding)
+  if not ok then
+    ok, text = pcall(pandoc.pipe, 'iconv', { '-f', encoding, '-t', 'UTF-8' }, bytes)
+  end
+  return ok and utf8.len(text) and text or nil
+end
+
+-- The text of a file's bytes: UTF-8 checked, or in the encoding named, a
+-- byte order mark dropped, line endings as '\n'. Returns nil and the
+-- reason when it cannot. Errors from the system are not passed on: the
+-- reason is one of a few fixed phrases.
+local function text_of(bytes, encoding)
+  local text = bytes
+  if encoding then
+    text = decode(bytes, encoding)
+    if not text then return nil, ('cannot be decoded as "%s"'):format(encoding) end
+  elseif not utf8.len(text) then
+    return nil, 'not UTF-8'
+  end
   text = text:gsub('^\239\187\191', '')
   text = text:gsub('\r\n?', '\n')
   return text
@@ -197,21 +231,36 @@ end
 
 -- What a conversion has read of one file: read once, whether it is
 -- included once or many times, so that every include of it sees the same
--- content. Its text or the reason there is none, and the documents read
--- from it, by format.
+-- content. Its bytes or the reason there are none; its texts, by encoding;
+-- and the documents read from it, by encoding and format.
 local function file_entry(file, ctx)
   local entry = ctx.files[file.key]
   if not entry then
-    entry = { documents = {} }
-    entry.text, entry.reason = read_file(file.open)
+    entry = { texts = {}, documents = {} }
+    entry.bytes, entry.reason = read_bytes(file.open)
     ctx.files[file.key] = entry
   end
   return entry
 end
 
-local function read_text(file, ctx)
+local function read_text(file, encoding, ctx)
   local entry = file_entry(file, ctx)
-  return entry.text, entry.reason
+  if not entry.bytes then return nil, entry.reason end
+  local read = entry.texts[encoding or '']
+  if not read then
+    read = { text_of(entry.bytes, encoding) }
+    entry.texts[encoding or ''] = read
+  end
+  return read[1], read[2]
+end
+
+-- The reason when an element's encoding is no name of one: which names
+-- there are is the system's, but not the system's suffixes (//IGNORE), nor
+-- an option of the command.
+local function encoding_fault(encoding)
+  if encoding and not encoding:match('^%w[%w._:-]*$') then
+    return ('encoding="%s" is not the name of an encoding'):format(encoding)
+  end
 end
 
 local function warn(include, ctx, reason)
@@ -255,6 +304,8 @@ local function code_options(attrs)
     end
   end
   if attrs.raw == '' then return nil, 'raw="" names no format' end
+  local fault = encoding_fault(attrs.encoding)
+  if fault then return nil, fault end
   return opts
 end
 
@@ -265,7 +316,7 @@ local function include_code(cb, ctx)
   local file
   if opts then file, reason = locate(include, ctx) end
   local text
-  if file then text, reason = read_text(file, ctx) end
+  if file then text, reason = read_text(file, attrs.encoding, ctx) end
   if not text then
     warn(include, ctx, reason)
     return nil
@@ -302,7 +353,7 @@ local function include_code(cb, ctx)
   if attrs.raw then return pandoc.RawBlock(attrs.raw, text) end
   cb.text = text
   for _, name in ipairs({ 'include', 'startLine', 'endLine', 'start-line',
-                          'end-line', 'dedent' }) do
+                          'end-line', 'dedent', 'encoding' }) do
     remove(attrs, name)
   end
   -- The source's numbers, when the file's lines are the block's first.
@@ -412,16 +463,17 @@ end
 
 -- The document read from a file as a format, read once in a conversion
 -- (as its text is). Returns false when pandoc cannot read it.
-local function read_document(file, text, format, ctx)
+local function read_document(file, text, encoding, format, ctx)
   local documents = file_entry(file, ctx).documents
   local name = type(format) == 'table'
     and format.format .. '+' .. table.concat(format.extensions, '+') or format
+  name = (encoding or '') .. '/' .. name
   if documents[name] == nil then documents[name] = read_as(text, format) or false end
   return documents[name]
 end
 
 -- The attributes a div's include reads, and consumes.
-local DIV_ATTRIBUTES = { 'include', 'format', 'shift-heading-level-by' }
+local DIV_ATTRIBUTES = { 'include', 'format', 'shift-heading-level-by', 'encoding' }
 
 local expand -- function(blocks, ctx): the blocks with their includes done
 
@@ -436,17 +488,18 @@ local function include_div(div, ctx)
       reason = ('shift-heading-level-by="%s" is not a whole number'):format(shift_text)
     end
   end
+  reason = reason or encoding_fault(attrs.encoding)
   local file
   if not reason then file, reason = locate(include, ctx) end
   if file and ctx.chain[file.key] then
     file, reason = nil, 'a cycle: the file is already being included'
   end
   local text
-  if file then text, reason = read_text(file, ctx) end
+  if file then text, reason = read_text(file, attrs.encoding, ctx) end
   local doc
   if text then
     local format = reader_format(attrs.format, include)
-    doc = read_document(file, text, format, ctx)
+    doc = read_document(file, text, attrs.encoding, format, ctx)
     if not doc then
       reason = ('pandoc cannot read it as "%s"'):format(
         type(format) == 'table' and format.format or format)
@@ -486,7 +539,7 @@ end
 -- An image alone in its paragraph: a div around the paragraph
 
 -- The paragraph becomes a div that holds it and includes the file, with
--- the three attributes a div's include reads moved from the image to the
+-- the attributes a div's include reads moved from the image to the
 -- div: what holds an image cannot hold a document's blocks. Returns nil
 -- when the include fails (the paragraph is then left as it was).
 local function lone_image(para)

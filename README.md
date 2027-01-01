@@ -135,12 +135,32 @@ is the same as
 ```
 
 panclude puts a div around the paragraph (inside the figure, where pandoc
-has made the paragraph a figure's) and moves `include`, `format` and
-`shift-heading-level-by` from the image to it. The image keeps its
+has made the paragraph a figure's) and moves `include`, `format`,
+`shift-heading-level-by` and `encoding` from the image to it. The image keeps its
 target and everything else: panclude does not read the target. What
 `#fig-bands` picks from the file's content, a notebook's cell by its
 label for one, is for the filter that comes after. An image among other
 text is not an include, and is left alone.
+
+### A file that is not UTF-8
+
+Better make it UTF-8 once, and every other tool can read it too:
+
+```sh
+iconv -f GBK -t UTF-8 old.csv > new.csv
+```
+
+If the file has to stay as it is, `encoding` on the element says what it is
+written in, by any name that your system knows:
+
+````markdown
+```{.csv-table include="old.csv" encoding="GBK"}
+```
+````
+
+The names are the system's, so a rare one may not be known on another
+computer. Under pandoc's own binary for Linux some, as GBK, need the `iconv`
+command, which nearly every system has.
 
 ### A file is read once
 
@@ -196,11 +216,11 @@ would under pandoc.
 
 ### Failures
 
-A missing file, a range that selects nothing, text that is not UTF-8, a
-format pandoc cannot read, a cycle: the element is left exactly as it
-was, its content and all (an image's paragraph too: no div is made),
-and a warning goes to pandoc's log, naming the
-path, the file holding it and the reason, never the file's content:
+A missing file, a range that selects nothing, text that is not UTF-8
+(see `encoding`), a format pandoc cannot read, a cycle: the element is
+left exactly as it was, its content and all (an image's paragraph too:
+no div is made), and a warning goes to pandoc's log, naming the path,
+the file holding it and the reason, never the file's content:
 
 ```
 [WARNING] Scripting warning at panclude.lua line 157 column 1: panclude: cannot include "src/mian.py" in doc.md: not found
